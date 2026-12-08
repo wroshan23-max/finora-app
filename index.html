@@ -1334,11 +1334,10 @@
   <nav class="group-nav" id="groupNav">
     <div class="sidebar-brand" aria-hidden="true"><span class="sidebar-brand-ic">💠</span>Finora</div>
     <button data-group="home" class="active"><span class="group-ic">🏠</span> Home</button>
-    <button data-group="transactions"><span class="group-ic">💳</span> Money</button>
-    <button data-group="plan"><span class="group-ic">🗓️</span> Plan</button>
-    <button data-group="wealth"><span class="group-ic">🏦</span> Wealth</button>
-    <button data-group="reports"><span class="group-ic">📊</span> Insights</button>
-    <button data-group="more"><span class="group-ic">⚙️</span> More</button>
+    <button data-group="transactions"><span class="group-ic">💳</span> Transactions</button>
+    <button data-group="plan"><span class="group-ic">🏺</span> Jars</button>
+    <button data-group="wealth"><span class="group-ic">🏦</span> Accounts</button>
+    <button data-group="more"><span class="group-ic">•••</span> More</button>
   </nav>
 
   <!-- Mobile-only handle that collapses the fixed bottom tab bar down to just
@@ -3396,13 +3395,23 @@
   // `key` stays the original internal identifier ("transactions" / "reports")
   // since it's used as the data-group value and in tabGroupFor() lookups
   // throughout the app; renaming only the label is a zero-risk, display-only change.
+  // Dec 2026 full-page-redesign round: trimmed from 6 groups down to the 5
+  // the Bold design concept's bottom nav shows (Home / Transactions / Jars /
+  // Accounts / More). Keys stay the original internal identifiers (per the
+  // note above — only labels/icon/tabs membership change, so tabGroupFor()
+  // and every data-group="…" lookup below still resolves exactly the same
+  // way). "Jars" (was "plan") now holds only the jars tab, matching the
+  // design's standalone Jars page; calendar/shopping/events/planner move
+  // into "More" alongside reports/settings — the "reports" group is gone,
+  // not deleted: its one tab just lives under "more" now. Every one of the
+  // 15 real tabs/panels still exists and is still reachable — nothing was
+  // removed, only regrouped. See setupGroupNav() for how "More" is reached.
   var TAB_GROUPS = [
     { key: "home", label: "Home", icon: "🏠", tabs: ["dashboard"] },
-    { key: "transactions", label: "Money", icon: "💳", tabs: ["add", "transactions", "transfers"] },
-    { key: "plan", label: "Plan", icon: "🗓️", tabs: ["jars", "calendar", "planner", "events", "shopping"] },
-    { key: "wealth", label: "Wealth", icon: "🏦", tabs: ["accounts", "assets", "liabilities", "lending"] },
-    { key: "reports", label: "Insights", icon: "📊", tabs: ["reports"] },
-    { key: "more", label: "More", icon: "⚙️", tabs: ["settings"] }
+    { key: "transactions", label: "Transactions", icon: "💳", tabs: ["add", "transactions", "transfers"] },
+    { key: "plan", label: "Jars", icon: "🏺", tabs: ["jars"] },
+    { key: "wealth", label: "Accounts", icon: "🏦", tabs: ["accounts", "assets", "liabilities", "lending"] },
+    { key: "more", label: "More", icon: "•••", tabs: ["calendar", "shopping", "events", "planner", "reports", "settings"] }
   ];
   function tabGroupFor(tab) {
     for (var i = 0; i < TAB_GROUPS.length; i++) { if (TAB_GROUPS[i].tabs.indexOf(tab) !== -1) return TAB_GROUPS[i]; }
@@ -9633,6 +9642,19 @@
     document.querySelectorAll(".group-nav button[data-group]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var group = TAB_GROUPS.filter(function (g) { return g.key === btn.getAttribute("data-group"); })[0];
+        // Dec 2026 full-page-redesign round: "More" now bundles 6 unrelated
+        // tabs (calendar/shopping/events/planner/reports/settings), so there's
+        // no single sensible tab to jump straight into. Reuse the existing
+        // side drawer (renderSideDrawerNav() already lists every tab grouped
+        // exactly like this nav, section-by-section) as the "More" menu
+        // instead — it's already built, already tested, and already the same
+        // categorized list the design's More screen shows. Falls back to the
+        // old jump-to-first-tab behavior only if the drawer's toggle isn't on
+        // screen for some reason (e.g. a future layout where it's hidden).
+        if (group.key === "more" && $("sideDrawerToggleBtn") && $("sideDrawerToggleBtn").offsetParent !== null) {
+          openSideDrawer();
+          return;
+        }
         activateTab(group.tabs[0]);
       });
     });
