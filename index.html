@@ -84,6 +84,15 @@
        radii above so buttons/inputs don't end up as round as a whole card. */
     --radius-control: 10px;
     --radius-avatar: 12px;
+    /* Dec 2026 glassmorphism round: translucent stand-ins for --surface-1/-2,
+       used only by card-like containers (see the glass-blur selector group
+       below) so blurred, tinted ambient color from body::before shows through
+       them — interactive controls (button/input/select/.tag/.keypad-key/
+       .cat-picker-*) keep the original opaque --surface-1/-2 untouched, since
+       those need to stay crisp and clearly tappable. */
+    --glass-1: rgba(252,252,251,0.48);
+    --glass-2: rgba(255,255,255,0.58);
+    --glass-blur: blur(18px) saturate(190%);
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -124,6 +133,9 @@
     --radius-tile: 16px;
     --radius-control: 10px;
     --radius-avatar: 12px;
+    --glass-1: rgba(26,26,25,0.50);
+    --glass-2: rgba(35,35,34,0.60);
+    --glass-blur: blur(18px) saturate(190%);
   }
 
   * { box-sizing: border-box; }
@@ -151,10 +163,43 @@
   html, body {
     margin: 0; padding: 0;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: var(--page);
     color: var(--text-primary);
   }
+  /* Page color lives on <html> only (not <body>) so it paints as the canvas
+     backdrop. body::before below (the ambient color-blob layer) sits at
+     z-index:-1 — if body ALSO painted its own opaque background, that would
+     sit in front of a negative-z-index child and hide the blobs completely;
+     leaving body transparent lets them show through, with the html canvas
+     color still filling in everywhere nothing else paints. */
+  html { background: var(--page); }
   body { padding-bottom: 60px; }
+
+  /* Dec 2026 glassmorphism round: soft blurred color behind every screen, so
+     the translucent + backdrop-blur cards below (.card, .stat-tile, .modal,
+     .group-nav, etc. — see --glass-1/-2/-blur above) have real color to pick
+     up, instead of blurring a flat page color into more flat page color.
+     Fixed (not absolute) so it reads as one steady wash behind the whole app
+     rather than scrolling with content; negative z-index keeps it behind
+     everything without needing z-index on any other element. Pure decoration
+     — no layout impact, no DOM/JS change. */
+  body::before {
+    content: ""; position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 12% 8%, var(--series-1) 0%, transparent 58%),
+      radial-gradient(circle at 92% 12%, var(--series-2) 0%, transparent 56%),
+      radial-gradient(circle at 50% 46%, var(--series-4) 0%, transparent 60%),
+      radial-gradient(circle at 14% 86%, var(--series-3) 0%, transparent 58%),
+      radial-gradient(circle at 88% 92%, var(--series-5) 0%, transparent 56%);
+    opacity: 0.34;
+    filter: blur(70px);
+  }
+  :root[data-theme="dark"] body::before, :root:not([data-theme="light"]) body::before {
+    opacity: 0.38;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    body::before { display: none; }
+  }
 
   .app { max-width: 1180px; margin: 0 auto; padding: 20px 20px 40px; }
 
@@ -183,8 +228,9 @@
      toolbar-dropdown fix. */
   body.toolbar-compact .toolbar-drawer {
     position: absolute; top: calc(100% + 6px); right: 0; z-index: 320;
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card, 12px);
-    box-shadow: var(--shadow-md); padding: 6px; flex-direction: column; flex-wrap: nowrap; align-items: stretch;
+    background: var(--glass-1); border: 1px solid var(--border); border-radius: var(--radius-card, 12px);
+    box-shadow: var(--shadow-md), inset 0 1px 0 rgba(255,255,255,0.25); padding: 6px; flex-direction: column; flex-wrap: nowrap; align-items: stretch;
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
     width: 220px; max-width: calc(100vw - 24px);
     overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none;
     max-height: 0; opacity: 0; pointer-events: none; transform: translateY(-4px);
@@ -274,7 +320,11 @@
 
   /* ================= Event Budgets ================= */
   .event-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .event-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-1); }
+  .event-card {
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--glass-1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .event-card .ev-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; font-weight: 700; font-size: 13.5px; }
   .event-progress-track { height: 8px; border-radius: 999px; background: var(--grid); overflow: hidden; margin: 8px 0; }
   .event-progress-fill { height: 100%; border-radius: 999px; background: var(--series-4); }
@@ -295,20 +345,40 @@
      keep meaning exactly what it did before. */
   :root { --hero-grad-1: #4c1d95; --hero-grad-2: #312e81; }
   :root[data-theme="dark"], :root:not([data-theme="light"]) { --hero-grad-1: #5b21b6; --hero-grad-2: #27215c; }
+  /* Dec 2026 glassmorphism round: a diagonal white-sheen layer stacked on top
+     of each hero gradient (first background layer paints topmost) — a glossy
+     "light passing through glass" highlight. Pure background-image, no new
+     element/pseudo-element, so there's no stacking-order risk to the real
+     text content inside (.hero-label/.hero-value/etc. are plain DOM children,
+     painted on top of the box's own background regardless). */
   .hero-card {
-    background: linear-gradient(155deg, var(--hero-grad-1) 0%, var(--hero-grad-2) 100%);
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 68%, rgba(255,255,255,0.12) 100%),
+      linear-gradient(155deg, var(--hero-grad-1) 0%, var(--hero-grad-2) 100%);
     color: #fff; border: none; border-radius: var(--radius-card);
-    padding: 22px 24px; margin-bottom: 18px; box-shadow: var(--shadow-lg);
+    padding: 22px 24px; margin-bottom: 18px; box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,0.3);
     position: relative; overflow: hidden;
   }
-  .hero-card.ffa-hero, :root[data-theme="dark"] .hero-card.ffa-hero, :root:not([data-theme="light"]) .hero-card.ffa-hero { background: linear-gradient(155deg, var(--series-2) 0%, #7a3414 100%); }
+  .hero-card.ffa-hero, :root[data-theme="dark"] .hero-card.ffa-hero, :root:not([data-theme="light"]) .hero-card.ffa-hero {
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 68%, rgba(255,255,255,0.12) 100%),
+      linear-gradient(155deg, var(--series-2) 0%, #7a3414 100%);
+  }
   /* Net Worth hero cards grade by sign once there's real data — negative net
      worth (more debt than assets) reads as a warning, positive reads as
      healthy. Two classes beat .hero-card's one on specificity, so this wins
      regardless of theme. See renderNetWorthHero(); before any accounts
      exist it keeps the neutral default blue above instead of flashing green. */
-  .hero-card.hero-negative { background: linear-gradient(155deg, #d64545 0%, #7a1f1f 100%); }
-  .hero-card.hero-positive { background: linear-gradient(155deg, #1fa855 0%, #0f5c30 100%); }
+  .hero-card.hero-negative {
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 68%, rgba(255,255,255,0.12) 100%),
+      linear-gradient(155deg, #d64545 0%, #7a1f1f 100%);
+  }
+  .hero-card.hero-positive {
+    background:
+      linear-gradient(135deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0) 32%, rgba(255,255,255,0) 68%, rgba(255,255,255,0.12) 100%),
+      linear-gradient(155deg, #1fa855 0%, #0f5c30 100%);
+  }
   .hero-card .hero-label { font-size: 12.5px; opacity: 0.85; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; cursor: pointer; }
   .hero-card .hero-value { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; cursor: pointer; font-family: 'Space Grotesk', system-ui, -apple-system, "Segoe UI", sans-serif; }
   .hero-card .hero-delta { font-size: 12.5px; opacity: 0.92; margin-top: 4px; }
@@ -340,6 +410,7 @@
   .insight-item, .attention-item {
     display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
     border-radius: 10px; font-size: 13px; line-height: 1.5; border: 1px solid var(--border);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   /* Dec 2026 modernization round: the plain inline emoji becomes a small
      colored icon-badge tile (same severity colors the row's own tint/border
@@ -481,15 +552,27 @@
     color: var(--text-secondary); transition: background-color .12s, color .12s;
   }
   .group-nav button .group-ic { font-size: 16px; }
-  .group-nav button.active { background: var(--series-1-tint); color: var(--series-1); }
+  /* Dec 2026 glassmorphism round: active main-tab gets an "embossed glass"
+     treatment — a bright inset top edge (light catching the top of a raised
+     glass pill) + a colored inset line along the bottom (the "color passing
+     through the glass" accent) + a soft colored glow outside, on top of the
+     existing tinted background blurred via --glass-blur so the page's
+     ambient color wash reads through it. Pure box-shadow/backdrop-filter, no
+     new element, so it can't shift layout or cover the icon/label text. */
+  .group-nav button.active {
+    background: var(--series-1-tint); color: var(--series-1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), inset 0 -2px 0 var(--series-1), 0 2px 10px var(--series-1-tint);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .group-nav button:hover { background: var(--grid); }
   .bottom-nav-toggle-btn { display: none; }
   @media (max-width: 640px) {
     .group-nav {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 400;
-      background: var(--surface-1); border-top: 1px solid var(--border); border-bottom: none;
+      background: var(--glass-1); border-top: 1px solid var(--border); border-bottom: none;
       margin: 0; gap: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
       box-shadow: 0 -2px 14px rgba(0,0,0,0.12); transition: transform .2s ease;
+      backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
     }
     .group-nav button { flex: 1; flex-direction: column; gap: 2px; padding: 6px 2px; font-size: 10.5px; border-radius: 8px; }
     .group-nav button .group-ic { font-size: 19px; }
@@ -502,7 +585,8 @@
       position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%);
       width: 36px; height: 18px; padding: 0; font-size: 11px; line-height: 1;
       border-radius: 8px 8px 0 0; border: 1px solid var(--border); border-bottom: none;
-      background: var(--surface-1); box-shadow: 0 -2px 8px rgba(0,0,0,0.10);
+      background: var(--glass-1); box-shadow: 0 -2px 8px rgba(0,0,0,0.10);
+      backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
       z-index: 401; transition: bottom .2s ease;
     }
     body.bottomnav-minimized .group-nav { transform: translateY(100%); }
@@ -521,8 +605,9 @@
     .group-nav {
       position: fixed; top: 0; left: 0; bottom: 0; right: auto; z-index: 300;
       width: 88px; flex-direction: column; align-items: stretch; justify-content: flex-start;
-      background: var(--surface-1); border-right: 1px solid var(--grid); border-bottom: none;
+      background: var(--glass-1); border-right: 1px solid var(--grid); border-bottom: none;
       margin: 0; gap: 6px; padding: 16px 8px; box-shadow: none; overflow-y: auto;
+      backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
     }
     .sidebar-brand {
       display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -558,7 +643,17 @@
     }
     .tab-ic { display: inline-block; font-size: 14px; }
   }
-  nav.tabs button.active { color: var(--text-primary); border-bottom-color: var(--series-1); background: var(--series-1-tint); }
+  /* Same embossed-glass treatment as .group-nav button.active above, on the
+     sub-tab strip — each data-tab's own border-bottom-color/background below
+     already differs per tab (that's the existing "color line"), this just
+     adds the glass depth (top highlight + glow + blur) uniformly underneath
+     it; the per-tab rules only touch border-bottom-color/background so this
+     box-shadow/backdrop-filter stays in effect for every one of them. */
+  nav.tabs button.active {
+    color: var(--text-primary); border-bottom-color: var(--series-1); background: var(--series-1-tint);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.45), 0 2px 10px rgba(20,20,15,0.08);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   /* Each tab gets its own accent color (underline + a soft background tint) for a
      lively, easy-to-scan nav bar — Settings stays neutral since it's a utility tab,
      not a content section. .active and :hover share identical colors per tab, so
@@ -586,8 +681,9 @@
   section.tab-panel.active { display: block; }
 
   .card {
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-card, 12px);
-    padding: 18px 20px; margin-bottom: 18px; box-shadow: var(--shadow-sm);
+    background: var(--glass-1); border: 1px solid var(--border); border-radius: var(--radius-card, 12px);
+    padding: 18px 20px; margin-bottom: 18px; box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   .card h2 { font-size: 15px; margin: 0 0 12px; letter-spacing: -0.01em; font-family: 'Space Grotesk', system-ui, -apple-system, "Segoe UI", sans-serif; font-weight: 600; }
 
@@ -626,9 +722,10 @@
 
   .dash-link-row {
     display: flex; align-items: center; justify-content: space-between; width: 100%; box-sizing: border-box;
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-tile, 12px);
-    padding: 14px 18px; margin-bottom: 8px; box-shadow: var(--shadow-sm); cursor: pointer;
+    background: var(--glass-1); border: 1px solid var(--border); border-radius: var(--radius-tile, 12px);
+    padding: 14px 18px; margin-bottom: 8px; box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.25); cursor: pointer;
     font-family: inherit; text-align: left; color: var(--text-primary);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   .dash-link-row .label { font-size: 13px; font-weight: 700; }
   .dash-link-row .value { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-secondary); }
@@ -638,7 +735,11 @@
   .card p.hint { font-size: 12px; color: var(--text-secondary); margin-top: -6px; margin-bottom: 12px; line-height: 1.55; }
 
   .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .stat-tile { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-tile, 12px); padding: 14px 16px; box-shadow: var(--shadow-sm); }
+  .stat-tile {
+    background: var(--glass-1); border: 1px solid var(--border); border-radius: var(--radius-tile, 12px); padding: 14px 16px;
+    box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .stat-tile .label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
   .stat-tile .value { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; font-family: 'Space Grotesk', system-ui, -apple-system, "Segoe UI", sans-serif; }
   .stat-tile .value.good { color: var(--good); }
@@ -655,9 +756,10 @@
   .add-hub-grid .quick-add-method-desc { font-size: 12px; }
   .quick-add-method {
     display: flex; align-items: center; gap: 12px; text-align: left; width: 100%;
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+    background: var(--glass-1); border: 1px solid var(--border); border-radius: 12px;
     padding: 12px 14px; cursor: pointer; font-family: inherit; color: inherit;
     transition: border-color .12s, transform .12s, background-color .12s;
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   .quick-add-method:hover, .quick-add-method:focus-visible { border-color: var(--series-1); background: var(--series-1-tint); transform: translateY(-1px); outline: none; }
   .quick-add-method-icon { font-size: 22px; line-height: 1; flex-shrink: 0; }
@@ -763,10 +865,11 @@
      grid), so it needs the same bottom-anchored/scrollable mobile behaviour. */
   #quickAddSheet, #addDataSheet { align-items: flex-end; }
   .bottom-sheet {
-    background: var(--surface-1); width: 100%; max-width: 480px;
+    background: var(--glass-1); width: 100%; max-width: 480px;
     border-radius: var(--radius-card, 14px) var(--radius-card, 14px) 0 0;
     padding: 10px 20px 20px; max-height: 92vh; overflow-y: auto;
-    box-shadow: var(--shadow-lg); animation: sheetSlideUp .22s ease-out;
+    box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,0.25); animation: sheetSlideUp .22s ease-out;
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   @keyframes sheetSlideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .bottom-sheet { animation: none; } }
@@ -897,7 +1000,11 @@
   .admin-email-suggest .empty, .admin-email-suggest .loading { padding: 10px 12px; font-size: 12px; color: var(--text-muted); }
 
   .jar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .jar-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-1); }
+  .jar-card {
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--glass-1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .jar-card.clickable { cursor: pointer; transition: border-color .12s, transform .12s; }
   .jar-card.clickable:hover { border-color: var(--series-1); transform: translateY(-1px); }
   .jar-card .jar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
@@ -909,7 +1016,8 @@
   /* ================= 6 Jars signature cards (jar-card-v2) ================= */
   .jar-card-v2 {
     border: 1px solid var(--border); border-radius: var(--radius-card, 12px); padding: 16px;
-    background: var(--surface-1); box-shadow: var(--shadow-sm); transition: border-color .12s, transform .12s, box-shadow .12s;
+    background: var(--glass-1); box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255,255,255,0.25); transition: border-color .12s, transform .12s, box-shadow .12s;
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   .jar-card-v2.clickable { cursor: pointer; }
   .jar-card-v2.clickable:hover { border-color: var(--jar-color, var(--series-1)); transform: translateY(-2px); box-shadow: var(--shadow-md); }
@@ -930,7 +1038,11 @@
   /* ================= Budget Limits "control center" summary ================= */
   .budget-summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 4px 0 16px; }
   @media (max-width: 640px) { .budget-summary-grid { grid-template-columns: 1fr; } }
-  .budget-summary-tile { border: 1px solid var(--border); border-radius: var(--radius-card, 12px); padding: 14px; background: var(--surface-2, var(--surface-1)); }
+  .budget-summary-tile {
+    border: 1px solid var(--border); border-radius: var(--radius-card, 12px); padding: 14px; background: var(--glass-2, var(--glass-1));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .budget-summary-title { font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .budget-status-badge { font-size: 10px; font-weight: 700; border: 1px solid; border-radius: 999px; padding: 1px 7px; }
   .budget-summary-figures { display: flex; gap: 16px; flex-wrap: wrap; }
@@ -1054,8 +1166,9 @@
   }
   .modal-overlay.show { display: flex; }
   .modal {
-    background: var(--surface-1); border-radius: var(--radius-card, 14px); padding: 24px; max-width: 440px; width: 100%;
-    border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+    background: var(--glass-1); border-radius: var(--radius-card, 14px); padding: 24px; max-width: 440px; width: 100%;
+    border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-lg), inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   .modal h2 { margin: 0 0 6px; font-size: 17px; }
   .modal p { font-size: 13px; color: var(--text-secondary); line-height: 1.5; }
@@ -1069,9 +1182,10 @@
   .side-drawer-overlay.show { opacity: 1; pointer-events: auto; }
   .side-drawer {
     position: absolute; top: 0; left: 0; bottom: 0; width: 280px; max-width: 84vw;
-    background: var(--surface-1); box-shadow: var(--shadow-lg);
+    background: var(--glass-1); box-shadow: var(--shadow-lg);
     display: flex; flex-direction: column; overflow-y: auto;
     transform: translateX(-100%); transition: transform .22s ease;
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
   }
   .side-drawer-overlay.show .side-drawer { transform: translateX(0); }
   .side-drawer-header {
@@ -1195,7 +1309,11 @@
   .file-input-hidden { display: none; }
 
   .account-grid, .liability-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-  .account-card, .liability-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-1); }
+  .account-card, .liability-card {
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--glass-1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .account-card.hidden-acc { opacity: 0.55; }
   .account-card .a-head, .liability-card .l-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
   .account-card .a-name, .liability-card .l-name { font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 6px; }
@@ -1208,7 +1326,11 @@
   /* ================= Debt cards (liability-card-v2) =================
      Used only by liabilityCardHtml() — the Lending Tracker keeps the original
      .liability-card class untouched (lendingCardHtml still uses it). */
-  .liability-card-v2 { border: 1px solid var(--border); border-radius: var(--radius-card, 12px); padding: 14px; background: var(--surface-1); }
+  .liability-card-v2 {
+    border: 1px solid var(--border); border-radius: var(--radius-card, 12px); padding: 14px; background: var(--glass-1);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .liability-card-v2 .l2-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
   .liability-card-v2 .l2-icon {
     width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0; font-size: 17px;
@@ -1223,7 +1345,11 @@
 
   .settle-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
   @media (max-width: 700px) { .settle-compare { grid-template-columns: 1fr; } }
-  .settle-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--surface-2); }
+  .settle-card {
+    border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: var(--glass-2);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25);
+    backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+  }
   .settle-card.recommended { border-color: var(--status-good); }
   .settle-card h4 { margin: 0 0 8px; font-size: 13px; display: flex; align-items: center; gap: 6px; }
   .settle-card .big { font-size: 19px; font-weight: 700; }
@@ -2029,12 +2155,31 @@
          math and same .hero-card shell as the Dashboard's hero, just a second render
          target (see renderNetWorthHero()) so opening Accounts, Liabilities, or Lending
          always leads with the one number that ties them together. -->
-    <div class="hero-card" id="wealthNetWorthHero">
-      <div class="hero-label" data-breakdown="netWorth" tabindex="0" role="button">Net Worth</div>
-      <div class="hero-value" id="wealthHeroNetWorthValue" data-breakdown="netWorth" tabindex="0" role="button">—</div>
-      <div class="hero-delta" id="wealthHeroNetWorthDelta"></div>
-      <div class="hero-breakdown" id="wealthHeroNetWorthBreakdown"></div>
-      <div class="hero-sparkline" id="wealthHeroSparkline"></div>
+    <!-- Dec 2026 round: "Net Cashflow" card added beside Net Worth, at the
+         user's request — reuses computeMainBalance() (the exact same function
+         already behind the Dashboard's "Main Balance (visible accounts)" stat
+         tile), so the number is the current net total across your accounts
+         (cash/bank, minus any credit-card balances), not a true income-vs-
+         expense "cash flow" — see renderNetWorthHero() for where it's filled
+         in, and the reply to this request for why that name may not be the
+         clearest fit for what it actually shows. .grid-2 is the same
+         side-by-side-on-wide/stacked-on-phone layout already used elsewhere
+         (Monthly Income vs Expense / Spending by Jar below), so it sits to
+         the Net Worth card's right on a wide screen and stacks cleanly under
+         it on a phone instead of squeezing two big numbers into one row. -->
+    <div class="grid-2" style="margin-bottom:16px;">
+      <div class="hero-card" id="wealthNetWorthHero" style="margin-bottom:0;">
+        <div class="hero-label" data-breakdown="netWorth" tabindex="0" role="button">Net Worth</div>
+        <div class="hero-value" id="wealthHeroNetWorthValue" data-breakdown="netWorth" tabindex="0" role="button">—</div>
+        <div class="hero-delta" id="wealthHeroNetWorthDelta"></div>
+        <div class="hero-breakdown" id="wealthHeroNetWorthBreakdown"></div>
+        <div class="hero-sparkline" id="wealthHeroSparkline"></div>
+      </div>
+      <div class="stat-tile clickable" id="netCashflowCard" data-breakdown="account" tabindex="0" role="button" style="margin-bottom:0;display:flex;flex-direction:column;justify-content:center;">
+        <div class="label">Net Cashflow</div>
+        <div class="value" id="netCashflowValue">—</div>
+        <div class="sub" style="color:var(--series-1);margin-top:8px;">Tap for breakdown →</div>
+      </div>
     </div>
 
     <div class="card">
@@ -5924,6 +6069,19 @@
       $("wealthHeroNetWorthDelta").innerHTML = deltaEl.innerHTML;
       $("wealthHeroNetWorthBreakdown").innerHTML = breakdownHtml;
       renderSparkline("wealthHeroSparkline", state.accounts.length > 0 ? history : [], "#ffffff");
+    }
+
+    // "Net Cashflow" card beside it — computeMainBalance() is the same
+    // function already behind the Dashboard's "Main Balance (visible
+    // accounts)" tile (every non-hidden account's balance, credit cards
+    // counted as debt) — no new math. Clicking it opens the same "Main
+    // Balance — by Account" breakdown modal as that Dashboard tile, via the
+    // existing data-breakdown="account" dispatcher — no new click handler.
+    var cashflowValueEl = $("netCashflowValue");
+    if (cashflowValueEl) {
+      var mainBal = computeMainBalance();
+      cashflowValueEl.textContent = fmtMoney(mainBal);
+      cashflowValueEl.className = "value " + (mainBal >= 0 ? "good" : "bad");
     }
   }
 
