@@ -8,9 +8,10 @@
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:#f9f9f7; color:#0b0b0b; }
   .wrap { max-width: 820px; margin: 0 auto; padding: 40px 20px 80px; }
   h1 { font-size: 26px; margin-bottom: 4px; }
-  .meta { color:#52514e; font-size: 13px; margin-bottom: 28px; }
+  .meta { color:#52514e; font-size: 13px; margin-bottom: 20px; }
   h2 { font-size: 18px; margin-top: 40px; padding-top: 8px; border-top: 1px solid rgba(11,11,11,0.10); }
   h2 .icon { margin-right: 6px; }
+  h2 .si-title { color:#52514e; font-weight: 600; }
   h3 { font-size: 14px; margin-top: 20px; margin-bottom: 6px; }
   p, li { font-size: 14px; line-height: 1.7; color:#232322; }
   ul, ol { padding-left: 20px; }
@@ -35,170 +36,408 @@
   .toc a:hover { text-decoration:underline; }
   code { background:#eee; padding:1px 5px; border-radius:4px; font-size:13px; }
   @media (max-width:520px) { .toc ol { columns: 1; } }
+
+  /* ================= Bilingual content toggle (Dec 2026) =================
+     Every section's body (paragraphs/lists/notes) is duplicated once per
+     language in a sibling [data-i18n] block; only one language's blocks are
+     visible at a time, switched by adding/removing body.show-si. Headings
+     keep one stable id (for the TOC anchors / in-app "Quick Start" link)
+     with both language titles inline, so anchors work regardless of which
+     language is currently showing. No build step / no JS framework — just
+     show/hide, same spirit as the rest of this static page. */
+  [data-i18n="si"] { display: none; }
+  body.show-si [data-i18n="en"] { display: none; }
+  body.show-si [data-i18n="si"] { display: block; }
+  span[data-i18n="si"] { display: none; }
+  body.show-si span[data-i18n="si"] { display: inline; }
+  body.show-si span[data-i18n="en"] { display: none; }
+  .si-text { font-family: "Noto Sans Sinhala", system-ui, sans-serif; }
+
+  .lang-switch {
+    position: sticky; top: 0; z-index: 20; display: flex; justify-content: center; gap: 0;
+    background: #f9f9f7; padding: 10px 0 8px; margin: 0 0 8px;
+  }
+  .lang-switch-inner {
+    display: inline-flex; border: 1px solid rgba(11,11,11,0.14); border-radius: 999px;
+    padding: 3px; background: #ffffff; box-shadow: 0 1px 2px rgba(20,20,15,0.06);
+  }
+  .lang-btn {
+    border: none; background: transparent; font: inherit; font-size: 13px; font-weight: 700;
+    padding: 7px 18px; border-radius: 999px; cursor: pointer; color: #52514e;
+  }
+  .lang-btn.active { background: #2a78d6; color: #fff; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Finora User Guide</h1>
-  <p class="meta">How to get the most out of Finora — Manage Money. Grow Wealth.</p>
 
-  <p>Finora is built around the <strong>6 Jars</strong> money management system from <em>The Secrets of the Millionaire Mind</em>: every time you log income, it's automatically split across six purpose-driven "jars" so your money has a job before you spend it. This guide walks through every part of the app.</p>
+  <div class="lang-switch">
+    <div class="lang-switch-inner">
+      <button type="button" class="lang-btn" id="langBtnEn" onclick="setGuideLang('en')">English</button>
+      <button type="button" class="lang-btn" id="langBtnSi" onclick="setGuideLang('si')">සිංහල</button>
+    </div>
+  </div>
+
+  <h1>Finora User Guide</h1>
+  <p class="meta" data-i18n="en">How to get the most out of Finora — Manage Money. Grow Wealth.</p>
+  <p class="meta si-text" data-i18n="si">Finora එකෙන් උපරිම ප්‍රයෝජන ගන්නේ කොහොමද — Manage Money. Grow Wealth.</p>
+
+  <p data-i18n="en">Finora is built around the <strong>6 Jars</strong> money management system from <em>The Secrets of the Millionaire Mind</em>: every time you log income, it's automatically split across six purpose-driven "jars" so your money has a job before you spend it. This guide walks through every part of the app.</p>
+  <p class="si-text" data-i18n="si">Finora හදලා තියෙන්නේ <em>The Secrets of the Millionaire Mind</em> පොතේ එන <strong>6 Jars</strong> money management system එක මත පදනම් වෙලා — ඔයා income එකක් log කරන හැම වෙලාවකම, ඒක automatic ව "jars" හය ක්වට (purpose එකක් ඇති jars) split වෙනවා, ඒ නිසා ඔයාගේ සල්ලි වියදම් කරන්න කලින්ම ඒකට වැඩක් දීලා තියෙනවා. මේ guide එකෙන් app එකේ හැම කොටසක්ම ගැනම කියලා දෙනවා.</p>
 
   <div class="toc">
-    <h2>On this page</h2>
+    <h2 data-i18n="en">On this page</h2>
+    <h2 class="si-text" data-i18n="si" style="display:none;">මේ පිටුවේ තියෙන දේවල්</h2>
     <ol>
-      <li><a href="#quickstart">Quick Start</a></li>
-      <li><a href="#accounts">Accounts</a></li>
-      <li><a href="#transactions">Adding Transactions</a></li>
-      <li><a href="#transfers">Transfers Between Accounts</a></li>
-      <li><a href="#liabilities">Liabilities &amp; Bill Reminders</a></li>
-      <li><a href="#jars">The 6 Jars &amp; Financial Freedom</a></li>
-      <li><a href="#budgets">Budget Limits</a></li>
-      <li><a href="#recurring">Recurring Transactions</a></li>
-      <li><a href="#goals">Savings Goals</a></li>
-      <li><a href="#reports">Reports &amp; Insights</a></li>
-      <li><a href="#health">Financial Health Score</a></li>
-      <li><a href="#backup">Backup: Save/Load, Cloud Sync &amp; Google Drive</a></li>
-      <li><a href="#household">Shared Household</a></li>
-      <li><a href="#pro">Finora Pro</a></li>
-      <li><a href="#referral">Refer a Friend</a></li>
-      <li><a href="#pwa">Installing Finora as an App</a></li>
-      <li><a href="#currency">Multiple Currencies</a></li>
-      <li><a href="#privacy">Privacy &amp; Security</a></li>
-      <li><a href="#faq">FAQ</a></li>
+      <li><a href="#quickstart"><span data-i18n="en">Quick Start — New User Guide</span><span class="si-text" data-i18n="si">ඉක්මන් ආරම්භය — අලුත් කෙනෙකුට</span></a></li>
+      <li><a href="#accounts"><span data-i18n="en">Accounts</span><span class="si-text" data-i18n="si">ගිණුම් (Accounts)</span></a></li>
+      <li><a href="#transactions"><span data-i18n="en">Adding Transactions</span><span class="si-text" data-i18n="si">Transactions එකතු කිරීම</span></a></li>
+      <li><a href="#transfers"><span data-i18n="en">Transfers Between Accounts</span><span class="si-text" data-i18n="si">ගිණුම් අතර Transfers</span></a></li>
+      <li><a href="#liabilities"><span data-i18n="en">Liabilities &amp; Bill Reminders</span><span class="si-text" data-i18n="si">ණය (Liabilities) සහ Bill Reminders</span></a></li>
+      <li><a href="#jars"><span data-i18n="en">The 6 Jars &amp; Financial Freedom</span><span class="si-text" data-i18n="si">6 Jars සහ Financial Freedom</span></a></li>
+      <li><a href="#budgets"><span data-i18n="en">Budget Limits</span><span class="si-text" data-i18n="si">Budget සීමා</span></a></li>
+      <li><a href="#recurring"><span data-i18n="en">Recurring Transactions</span><span class="si-text" data-i18n="si">Recurring Transactions</span></a></li>
+      <li><a href="#goals"><span data-i18n="en">Savings Goals</span><span class="si-text" data-i18n="si">Savings Goals</span></a></li>
+      <li><a href="#reports"><span data-i18n="en">Reports &amp; Insights</span><span class="si-text" data-i18n="si">Reports සහ Insights</span></a></li>
+      <li><a href="#health"><span data-i18n="en">Financial Health Score</span><span class="si-text" data-i18n="si">Financial Health Score එක</span></a></li>
+      <li><a href="#backup"><span data-i18n="en">Backup: Save/Load, Cloud Sync &amp; Google Drive</span><span class="si-text" data-i18n="si">Backup: Save/Load, Cloud Sync සහ Google Drive</span></a></li>
+      <li><a href="#household"><span data-i18n="en">Shared Household</span><span class="si-text" data-i18n="si">Shared Household</span></a></li>
+      <li><a href="#pro"><span data-i18n="en">Finora Pro</span><span class="si-text" data-i18n="si">Finora Pro</span></a></li>
+      <li><a href="#referral"><span data-i18n="en">Refer a Friend</span><span class="si-text" data-i18n="si">යාළුවෙක්ට Refer කරන්න</span></a></li>
+      <li><a href="#pwa"><span data-i18n="en">Installing Finora as an App</span><span class="si-text" data-i18n="si">Finora එක App එකක් විදියට Install කරගන්න</span></a></li>
+      <li><a href="#currency"><span data-i18n="en">Multiple Currencies</span><span class="si-text" data-i18n="si">Currency කිහිපයක්</span></a></li>
+      <li><a href="#privacy"><span data-i18n="en">Privacy &amp; Security</span><span class="si-text" data-i18n="si">Privacy සහ Security</span></a></li>
+      <li><a href="#faq"><span data-i18n="en">FAQ</span><span class="si-text" data-i18n="si">නිතර අහන ප්‍රශ්න (FAQ)</span></a></li>
     </ol>
   </div>
 
-  <h2 id="quickstart"><span class="icon">🚀</span>Quick Start</h2>
-  <ol>
-    <li>Go to the <strong>Accounts</strong> tab and add your first account — Cash, a bank account, or a credit card — with its current balance.</li>
-    <li>Go to <strong>Dashboard</strong> and use the <strong>Add a Transaction</strong> card to log your first income or expense.</li>
-    <li>When you log income, Finora automatically splits it across the 6 Jars using the percentages in the <strong>6 Jars &amp; Freedom</strong> tab — adjust those percentages to match your own plan.</li>
-    <li>Check the Dashboard for your Financial Health Score, Net Worth, and jar balances at a glance.</li>
-    <li>Turn on <strong>Cloud Sync</strong> in Settings so your data backs up automatically and follows you across devices.</li>
-  </ol>
+  <h2 id="quickstart"><span class="icon">🚀</span><span data-i18n="en">Quick Start — New User Guide</span><span class="si-text" data-i18n="si">ඉක්මන් ආරම්භය — අලුත් කෙනෙකුට Quick Guide</span></h2>
 
-  <h2 id="accounts"><span class="icon">🏦</span>Accounts</h2>
-  <p>Accounts are where your money actually lives — Cash, a savings account, a current account, a credit card, or a foreign-currency account. Add one from the <strong>Accounts</strong> tab with a name, type, and its current balance (your opening balance "as of" a chosen date).</p>
-  <ul>
-    <li><strong>Credit cards</strong> are tracked as a balance owed — payments to them are logged as a <em>transfer</em> into the card account, not as an expense.</li>
-    <li>You can <strong>hide</strong> an account (e.g. an old, unused one) so it's excluded from your Main Balance while still counting toward Net Worth.</li>
-    <li>Accounts in a foreign currency show up separately on the Dashboard under <strong>Foreign Currency Assets</strong>, converted to your Home Currency using the exchange rate you set on that account.</li>
-  </ul>
-
-  <h2 id="transactions"><span class="icon">➕</span>Adding Transactions</h2>
-  <p>Use the <strong>Add a Transaction</strong> card (Dashboard or Transactions tab) for every bit of money coming in or going out.</p>
-  <ul>
-    <li><strong>Income</strong> — pick the account it landed in, amount, source, and date. It's automatically split into the 6 Jars, shown as a live preview before you save.</li>
-    <li><strong>Expense</strong> — pick the account it came from, amount, category, and which jar it should come out of.</li>
-    <li><strong>Business Income / Business Expense</strong> — tick "This is Business Income" (or the expense equivalent) to keep it in a separate Business pool instead of the 6 Jars — useful if you run a side business alongside personal finances.</li>
-    <li><strong>Don't split into the 6 Jars</strong> — for a one-off income amount you don't want budgeted (e.g. a gift you're setting aside separately), tick this and it still counts toward Total Income but skips the jar split.</li>
-    <li>The amount field accepts quick sums like <code>100+50-20</code> — handy when you're adding up a few receipts.</li>
-  </ul>
-
-  <h2 id="transfers"><span class="icon">🔁</span>Transfers Between Accounts</h2>
-  <p>Moving money between your own accounts (e.g. Cash → Bank, or paying off a credit card) is a <strong>Transfer</strong>, not an income or expense — it doesn't touch your jar budgets, since no new money entered or left your total wealth.</p>
-  <ul>
-    <li>If your bank charges a fee for the transfer, add it in the <strong>Bank charge / fee</strong> field — that fee <em>is</em> real money spent, so it's automatically counted under <strong>Total Expense</strong> as a "Bank Charges" category (while the transfer amount itself still isn't).</li>
-    <li>Paying off a credit card balance is simply a transfer into that card account.</li>
-  </ul>
-
-  <h2 id="liabilities"><span class="icon">📉</span>Liabilities &amp; Bill Reminders</h2>
-  <p>Track loans, pawning, or other debts (separate from credit cards, which live under Accounts) in the <strong>Liabilities</strong> tab — name, current balance owed, interest rate, and minimum payment.</p>
-  <ul>
-    <li>Set a <strong>Due day of month</strong> on a liability to get an automatic reminder banner on the Dashboard as the payment date approaches (🟡 due soon, 🟠 due within 2 days, 🔴 overdue) — this only shows when you actually open the app, since it's a client-side app with no server to push a real notification.</li>
-    <li>The <strong>Debt Settlement Planner</strong> compares Avalanche (highest interest first) vs. Snowball (smallest balance first) payoff strategies and estimates how many months until you're debt-free at your chosen extra monthly payment.</li>
-  </ul>
-  <div class="note">
-    <strong>Not sure which strategy to pick?</strong> Both work the same way — pay the minimum on every debt, then throw every spare rupee at one target debt first, then roll that whole payment onto the next once it's cleared. They only differ in <em>which debt goes first</em>: <strong>Avalanche</strong> targets the highest interest rate first, which is mathematically the cheapest path out of debt overall. <strong>Snowball</strong> targets the smallest balance first — it can cost a little more in interest, but clearing a whole debt quickly builds momentum, which is often what actually keeps people going. Finora shows both side by side (with the one that saves more money marked) so you can pick whichever fits how you stay motivated. Read more: <a href="https://www.fidelity.com/learning-center/personal-finance/avalanche-snowball-debt" target="_blank" rel="noopener">Fidelity — debt snowball vs. debt avalanche</a>.
+  <div data-i18n="en">
+    <p>New to Finora? Here's exactly what to do in your first five minutes — setting up your first account, and logging your first income and expense.</p>
+    <h3>Step 1 — Create your account (optional, but recommended)</h3>
+    <ul>
+      <li>Finora works immediately with no sign-up at all — everything stays in your browser. But go to <strong>Settings → Cloud Sync</strong> and create a free account (email + password, or Google) if you want your data backed up automatically and available on your phone, tablet, or laptop.</li>
+    </ul>
+    <h3>Step 2 — Add your first account (where your money actually is)</h3>
+    <ol>
+      <li>Open the <strong>Accounts</strong> tab (under the <strong>Wealth</strong> group).</li>
+      <li>Scroll to <strong>Add an Account</strong> and fill in: a name (e.g. "HNB Savings", "Cash", "Visa Card"), a <strong>Type</strong> (Cash, Bank, Credit Card, etc.), and your current <strong>Opening Balance</strong> — how much is in it right now.</li>
+      <li>Tap <strong>Add Account</strong>. Repeat for every account you want to track — you can add as many as you like (Cash, each bank account, each card).</li>
+      <li>A <strong>Credit Card</strong> account is tracked as debt owed, not spendable money — Finora handles the math automatically once you pick that type.</li>
+    </ol>
+    <h3>Step 3 — Log your first Income</h3>
+    <ol>
+      <li>Go to <strong>Home</strong> (Dashboard) and find the <strong>Add a Transaction</strong> card, or tap the green <strong>+</strong> floating button anywhere in the app.</li>
+      <li>Keep <strong>Income</strong> selected, enter the <strong>Amount</strong> (e.g. your salary), pick which <strong>Account</strong> it landed in, choose an <strong>Income Source</strong> (e.g. Salary), and tap <strong>Add</strong>.</li>
+      <li>That's it — Finora automatically splits this income across the <strong>6 Jars</strong> for you (see the "6 Jars" section below). You'll see a short "Pay Yourself First" reminder the first time — it's just a nudge, your transaction is already saved.</li>
+    </ol>
+    <h3>Step 4 — Log your first Expense</h3>
+    <ol>
+      <li>Same <strong>Add a Transaction</strong> card — this time tap <strong>Expense</strong>.</li>
+      <li>Enter the <strong>Amount</strong>, pick the <strong>Account</strong> it came out of, choose a <strong>Category</strong> (e.g. Food, Transport), optionally pick which <strong>Jar</strong> it should come out of (Finora suggests one automatically based on the category), and tap <strong>Add</strong>.</li>
+      <li>Tip: typing <code>100+50-20</code> into the Amount field works too — handy when you're adding up a few small receipts at once.</li>
+    </ol>
+    <h3>Step 5 — See the result</h3>
+    <ul>
+      <li>Go back to <strong>Home</strong> — you'll now see your <strong>Net Worth</strong>, this month's <strong>Income/Expenses/Safe to Spend</strong>, and your <strong>6 Jars</strong> balances update instantly.</li>
+      <li>From here, explore at your own pace — the sections below cover every other part of the app (budgets, recurring bills, reports, and more) whenever you're ready for them.</li>
+    </ul>
+    <div class="note">Don't overthink the setup — add one account and log one real transaction today. Everything else in this guide can wait until you actually need it.</div>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <p>Finora එකට අලුත්ද? ඔයාගේ මුල් විනාඩි පහ ඇතුළත කරන්න ඕන දේවල් මෙන්න — පළවෙනි account එක සෙට් කරගන්නේ කොහොමද, සහ පළවෙනි income/expense එක log කරගන්නේ කොහොමද කියලා.</p>
+    <h3 class="si-text">Step 1 — Account එකක් හදාගන්න (optional, නමුත් recommend කරනවා)</h3>
+    <ul>
+      <li>Sign up නැතුව වුනත් Finora එක instant ම වැඩ කරනවා — hama දේම ඔයාගේ browser එකේම save වෙනවා. ඒත් ඔයාගේ data එක automatic backup වෙලා phone/tablet/laptop ඕනෑම එකකින් access කරගන්න ඕන නම්, <strong>Settings → Cloud Sync</strong> එකට ගිහින් free account එකක් (email + password, හෝ Google) හදාගන්න.</li>
+    </ul>
+    <h3 class="si-text">Step 2 — ඔයාගේ පළවෙනි Account එක එකතු කරන්න (ඔයාගේ සල්ලි තියෙන තැන)</h3>
+    <ol>
+      <li><strong>Wealth</strong> group එක යටතේ තියෙන <strong>Accounts</strong> tab එක open කරන්න.</li>
+      <li><strong>Add an Account</strong> කියන තැනට scroll කරලා: name එකක් (උදා: "HNB Savings", "Cash", "Visa Card"), <strong>Type</strong> එකක් (Cash, Bank, Credit Card, වගේ), සහ දැන් ඒකේ තියෙන <strong>Opening Balance</strong> එක (දැන් ඒකේ තියෙන සල්ලි කීයද) type කරන්න.</li>
+      <li><strong>Add Account</strong> click කරන්න. Track කරන්න ඕන හැම account එකකටම මේක repeat කරන්න — ඕන තරම් add කරගන්න පුළුවන් (Cash, bank accounts, cards ඔක්කොම).</li>
+      <li><strong>Credit Card</strong> account එකක් track වෙන්නේ ණයක් විදියට, වියදම් කරන්න පුළුවන් සල්ලි විදියට නෙවෙයි — ඒ type එක select කරගත්තට පස්සේ calculation එක Finora automatic ව handle කරනවා.</li>
+    </ol>
+    <h3 class="si-text">Step 3 — ඔයාගේ පළවෙනි Income එක log කරන්න</h3>
+    <ol>
+      <li><strong>Home</strong> (Dashboard) එකට ගිහින් <strong>Add a Transaction</strong> card එක හොයාගන්න, නැත්නම් app එකේ ඕනෑම තැනක තියෙන green <strong>+</strong> floating button එක tap කරන්න.</li>
+      <li><strong>Income</strong> select වෙලාම තියාගෙන, <strong>Amount</strong> එක (උදා: ඔයාගේ salary එක) type කරන්න, ඒක ආව <strong>Account</strong> එක pick කරන්න, <strong>Income Source</strong> එකක් (උදා: Salary) select කරන්න, <strong>Add</strong> click කරන්න.</li>
+      <li>ඒක ඇති — Finora ඔයාගේ income එක automatic ව <strong>6 Jars</strong> හයටම split කරනවා (පහළ "6 Jars" section එක බලන්න). පළවෙනි වතාවට "Pay Yourself First" කියලා short reminder එකක් එයි — ඒක ඔයාව push කරන්න විතරයි, ඔයාගේ transaction එක දැනටමත් save වෙලා.</li>
+    </ol>
+    <h3 class="si-text">Step 4 — ඔයාගේ පළවෙනි Expense එක log කරන්න</h3>
+    <ol>
+      <li>ඒකම <strong>Add a Transaction</strong> card එක — මේ වතාවේ <strong>Expense</strong> tap කරන්න.</li>
+      <li><strong>Amount</strong> එක type කරන්න, ඒකෙන් සල්ලි ගියු <strong>Account</strong> එක pick කරන්න, <strong>Category</strong> එකක් (උදා: Food, Transport) select කරන්න, ඕන නම් ඒක ගියු <strong>Jar</strong> එකත් pick කරන්න (Category එක අනුව Finora automatic ව එකක් suggest කරනවා), <strong>Add</strong> click කරන්න.</li>
+      <li>Tip: Amount field එකේ <code>100+50-20</code> වගේ type කරලත් වැඩ කරනවා — receipts කීපයක් එකවර add කරගන්න ඕන වෙලාවට useful.</li>
+    </ol>
+    <h3 class="si-text">Step 5 — Result එක බලන්න</h3>
+    <ul>
+      <li><strong>Home</strong> එකට ආයෙත් ගියොත්, ඔයාගේ <strong>Net Worth</strong> එක, මේ මාසෙ <strong>Income/Expenses/Safe to Spend</strong> එක, සහ <strong>6 Jars</strong> balances instant ම update වෙලා තියෙනවා බලන්න පුළුවන්.</li>
+      <li>මේකෙන් ඉදිරියට, ඔයාගේ වේගයට explore කරන්න — පහළින් තියෙන sections වලින් app එකේ අනිත් හැම දේකගැනම (budgets, recurring bills, reports, ඒ වගේ ඕන දේවල්) කියලා දෙනවා, ඕන වෙලාවට බලන්න.</li>
+    </ul>
+    <div class="note si-text">Setup එක ගැන වැඩියෙන් හිතන්න යන්න එපා — අද account එකක් add කරලා, real transaction එකක් log කරන්න. මේ guide එකේ අනිත් ඔක්කොම ඔයාට ඕන වෙනකන් wait කරලා තියෙනවා.</div>
   </div>
 
-  <h2 id="jars"><span class="icon">🏺</span>The 6 Jars &amp; Financial Freedom</h2>
-  <p>The 6 Jars — Necessities, Financial Freedom Account, Long-Term Savings, Education, Play, and Give — each get a percentage of every income transaction. Adjust the percentages in the <strong>6 Jars &amp; Freedom</strong> tab to match your own plan (they should add up to 100%).</p>
-  <div class="note">
-    <strong>New to the 6 Jars idea?</strong> It's a simple money-management method popularised by T. Harv Eker in his book <em>Secrets of the Millionaire Mind</em>: instead of one pool of money, every rupee of income is split, right away, into six labelled "jars" — <strong>Necessities</strong> (daily living costs), <strong>Financial Freedom Account</strong> (long-term investing, never spent), <strong>Long-Term Savings</strong> (bigger planned purchases), <strong>Education</strong> (learning/self-improvement), <strong>Play</strong> (guilt-free fun), and <strong>Give</strong> (charity/gifts). The point isn't the exact percentages — it's that every goal gets its own share automatically, so saving and giving happen by default instead of "whatever's left over." Finora automates this split for you on every income entry. Read more: <a href="https://www.harveker.com/blog/6-step-money-managing-system/" target="_blank" rel="noopener">T. Harv Eker — the 6 Jars money management system</a>.
+  <h2 id="accounts"><span class="icon">🏦</span><span data-i18n="en">Accounts</span><span class="si-text" data-i18n="si">ගිණුම් (Accounts)</span></h2>
+  <div data-i18n="en">
+    <p>Accounts are where your money actually lives — Cash, a savings account, a current account, a credit card, or a foreign-currency account. Add one from the <strong>Accounts</strong> tab with a name, type, and its current balance (your opening balance "as of" a chosen date).</p>
+    <ul>
+      <li><strong>Credit cards</strong> are tracked as a balance owed — payments to them are logged as a <em>transfer</em> into the card account, not as an expense.</li>
+      <li>You can <strong>hide</strong> an account (e.g. an old, unused one) so it's excluded from your Main Balance while still counting toward Net Worth.</li>
+      <li>Accounts in a foreign currency show up separately on the Dashboard under <strong>Foreign Currency Assets</strong>, converted to your Home Currency using the exchange rate you set on that account.</li>
+    </ul>
   </div>
-  <ul>
-    <li>Set a <strong>Financial Freedom target</strong> — the amount you're aiming to build in your Financial Freedom Account — and track progress toward it.</li>
-    <li>The <strong>Pay Yourself First</strong> prompt appears after logging income, reminding you to move your Financial Freedom share out before spending anything else (can be turned off in Settings if it feels unnecessary).</li>
-  </ul>
+  <div class="si-text" data-i18n="si">
+    <p>Accounts කියන්නේ ඔයාගේ සල්ලි තියෙන තැන් — Cash, savings account එකක්, current account එකක්, credit card එකක්, හෝ foreign-currency account එකක්. <strong>Accounts</strong> tab එකෙන් name එකක්, type එකක්, සහ දැන් තියෙන balance එක (ඔයා pick කරන date එකක "opening balance" එක) දාලා එකක් add කරගන්න.</p>
+    <ul>
+      <li><strong>Credit cards</strong> track වෙන්නේ ණයක් විදියට — ඒවට කරන payments log වෙන්නේ ඒ card account එකට <em>transfer</em> එකක් විදියට, expense එකක් විදියට නෙවෙයි.</li>
+      <li>පාවිච්චි කරන්නේ නැති පරණ account එකක් නම්, ඔයාට ඒක <strong>hide</strong> කරගන්න පුළුවන් — ඒ වෙලාවෙත් Net Worth එකට ඒක count වෙනවා, ඒත් Main Balance එකෙන් ඒක ඉවත් වෙනවා.</li>
+      <li>Foreign currency account ඔයාගේ Dashboard එකේ <strong>Foreign Currency Assets</strong> යටතේ වෙනම පෙන්නනවා, ඒක Home Currency එකට convert වෙන්නේ ඒ account එකට ඔයා දාපු exchange rate එක අනුව.</li>
+    </ul>
+  </div>
 
-  <h2 id="budgets"><span class="icon">📊</span>Budget Limits</h2>
-  <p>Set an optional monthly spending limit per jar or per expense category in <strong>6 Jars &amp; Freedom → Budget Limits</strong>. A progress bar turns amber near the limit and red once you've gone over it — purely a visual nudge, nothing is blocked.</p>
+  <h2 id="transactions"><span class="icon">➕</span><span data-i18n="en">Adding Transactions</span><span class="si-text" data-i18n="si">Transactions එකතු කිරීම</span></h2>
+  <div data-i18n="en">
+    <p>Use the <strong>Add a Transaction</strong> card (Dashboard or Transactions tab) for every bit of money coming in or going out.</p>
+    <ul>
+      <li><strong>Income</strong> — pick the account it landed in, amount, source, and date. It's automatically split into the 6 Jars, shown as a live preview before you save.</li>
+      <li><strong>Expense</strong> — pick the account it came from, amount, category, and which jar it should come out of.</li>
+      <li><strong>Business Income / Business Expense</strong> — tick "This is Business Income" (or the expense equivalent) to keep it in a separate Business pool instead of the 6 Jars — useful if you run a side business alongside personal finances.</li>
+      <li><strong>Don't split into the 6 Jars</strong> — for a one-off income amount you don't want budgeted (e.g. a gift you're setting aside separately), tick this and it still counts toward Total Income but skips the jar split.</li>
+      <li>The amount field accepts quick sums like <code>100+50-20</code> — handy when you're adding up a few receipts.</li>
+    </ul>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <p>සල්ලි එන හෝ යන හැම එකක්ම log කරන්න <strong>Add a Transaction</strong> card එක (Dashboard එකේ හෝ Transactions tab එකේ) පාවිච්චි කරන්න.</p>
+    <ul>
+      <li><strong>Income</strong> — ඒක ආව account එක, amount එක, source එක, date එක pick කරන්න. Save කරන්න කලින්ම live preview එකක් විදියට 6 Jars වලට ඒක automatic ව split වෙනවා පෙන්නනවා.</li>
+      <li><strong>Expense</strong> — ඒකෙන් සල්ලි ගියු account එක, amount එක, category එක, සහ ඒක ගියු jar එක pick කරන්න.</li>
+      <li><strong>Business Income / Business Expense</strong> — "This is Business Income" (හෝ expense එකට ඒ වගේම එකක්) tick කරොත්, ඒක 6 Jars වලට නෙවෙයි වෙනම Business pool එකකට යනවා — personal finances එක්ක side business එකක් run කරනවා නම් useful.</li>
+      <li><strong>Don't split into the 6 Jars</strong> — budget කරන්න ඕන නැති one-off income amount එකක් (උදා: වෙනම set aside කරන gift එකක්) නම්, මේක tick කරන්න — Total Income එකට count වෙනවා, ඒත් jar split එක skip වෙනවා.</li>
+      <li>Amount field එකේ <code>100+50-20</code> වගේ quick sums දාන්නත් පුළුවන් — receipts කීපයක් add කරගන්න ඕන වෙලාවට handy.</li>
+    </ul>
+  </div>
 
-  <h2 id="recurring"><span class="icon">🔁</span>Recurring Transactions</h2>
-  <p>For things that repeat every month — rent, salary, subscriptions — set up a template once in the <strong>Recurring Transactions</strong> card (Transactions tab): name, amount, account, and frequency. Finora automatically logs the real transaction each time you open the app after it comes due, with a confirmation toast. Pause or delete a template anytime; past transactions it already created are untouched.</p>
+  <h2 id="transfers"><span class="icon">🔁</span><span data-i18n="en">Transfers Between Accounts</span><span class="si-text" data-i18n="si">ගිණුම් අතර Transfers</span></h2>
+  <div data-i18n="en">
+    <p>Moving money between your own accounts (e.g. Cash → Bank, or paying off a credit card) is a <strong>Transfer</strong>, not an income or expense — it doesn't touch your jar budgets, since no new money entered or left your total wealth.</p>
+    <ul>
+      <li>If your bank charges a fee for the transfer, add it in the <strong>Bank charge / fee</strong> field — that fee <em>is</em> real money spent, so it's automatically counted under <strong>Total Expense</strong> as a "Bank Charges" category (while the transfer amount itself still isn't).</li>
+      <li>Paying off a credit card balance is simply a transfer into that card account.</li>
+    </ul>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <p>ඔයාගේම accounts අතර සල්ලි move කිරීම (උදා: Cash → Bank, හෝ credit card එකක ණයක් pay කිරීම) කියන්නේ <strong>Transfer</strong> එකක්, income එකක් හෝ expense එකක් නෙවෙයි — ඔයාගේ jar budgets වලට ඒකෙන් කිසි effect එකක් නෑ, මොකද ඔයාගේ total wealth එකට අලුත් සල්ලි ආවේත් නෑ ගියේත් නෑ.</p>
+    <ul>
+      <li>Transfer එකට bank එක fee එකක් ගන්නවා නම්, <strong>Bank charge / fee</strong> field එකේ ඒක දාන්න — ඒ fee එක <em>real</em> ලෙස වියදම් වෙච්ච සල්ලි නිසා, ඒක automatic ව <strong>Total Expense</strong> යටතේ "Bank Charges" category එකක් විදියට count වෙනවා (transfer amount එක නම් count වෙන්නේ නෑ).</li>
+      <li>Credit card ණයක් pay off කරනවා කියන්නේ ඒ card account එකට transfer එකක් කිරීමයි.</li>
+    </ul>
+  </div>
 
-  <h2 id="goals"><span class="icon">🎯</span>Savings Goals</h2>
-  <p>Break your Long-Term Savings jar into named sub-goals (e.g. "Emergency Fund", "New Laptop") with a target amount, so you can see progress toward each one individually rather than just one lump balance.</p>
+  <h2 id="liabilities"><span class="icon">📉</span><span data-i18n="en">Liabilities &amp; Bill Reminders</span><span class="si-text" data-i18n="si">ණය (Liabilities) සහ Bill Reminders</span></h2>
+  <div data-i18n="en">
+    <p>Track loans, pawning, or other debts (separate from credit cards, which live under Accounts) in the <strong>Liabilities</strong> tab — name, current balance owed, interest rate, and minimum payment.</p>
+    <ul>
+      <li>Set a <strong>Due day of month</strong> on a liability to get an automatic reminder banner on the Dashboard as the payment date approaches (🟡 due soon, 🟠 due within 2 days, 🔴 overdue) — this only shows when you actually open the app, since it's a client-side app with no server to push a real notification.</li>
+      <li>The <strong>Debt Settlement Planner</strong> compares Avalanche (highest interest first) vs. Snowball (smallest balance first) payoff strategies and estimates how many months until you're debt-free at your chosen extra monthly payment.</li>
+    </ul>
+    <div class="note">
+      <strong>Not sure which strategy to pick?</strong> Both work the same way — pay the minimum on every debt, then throw every spare rupee at one target debt first, then roll that whole payment onto the next once it's cleared. They only differ in <em>which debt goes first</em>: <strong>Avalanche</strong> targets the highest interest rate first, which is mathematically the cheapest path out of debt overall. <strong>Snowball</strong> targets the smallest balance first — it can cost a little more in interest, but clearing a whole debt quickly builds momentum, which is often what actually keeps people going. Finora shows both side by side (with the one that saves more money marked) so you can pick whichever fits how you stay motivated. Read more: <a href="https://www.fidelity.com/learning-center/personal-finance/avalanche-snowball-debt" target="_blank" rel="noopener">Fidelity — debt snowball vs. debt avalanche</a>.
+    </div>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <p>Loans, pawning, හෝ වෙන ණය (credit cards නෙවෙයි — ඒවා Accounts යටතේ) track කරන්න <strong>Liabilities</strong> tab එක පාවිච්චි කරන්න — name එක, දැන් තියෙන ණය ප්‍රමාණය, interest rate එක, minimum payment එක දාන්න.</p>
+    <ul>
+      <li>Liability එකකට <strong>Due day of month</strong> එකක් set කරොත්, payment date එක close වෙනකොට Dashboard එකේ automatic reminder banner එකක් එයි (🟡 ළඟදීම, 🟠 දවස් 2ක් ඇතුළත, 🔴 overdue) — මේක පෙන්නන්නේ ඔයා app එක open කරන වෙලාවට විතරයි, මොකද මේක real notification එකක් push කරන server එකක් නැති client-side app එකක්.</li>
+      <li><strong>Debt Settlement Planner</strong> එකෙන් Avalanche (highest interest එක කලින්) සහ Snowball (smallest balance එක කලින්) payoff strategies දෙක compare කරලා, ඔයා select කරන extra monthly payment එකකට කී මාසෙකින් ණයෙන් නිදහස් වෙනවද කියලා estimate කරනවා.</li>
+    </ul>
+    <div class="note si-text">
+      <strong>මොන strategy එක ගන්නද කියලා confuse ද?</strong> දෙකම වැඩ කරන්නේ එකම විදියට — හැම ණයකටම minimum එක pay කරලා, ඉතුරු ඕන තරම් සල්ලි එක target debt එකකට දාලා ඒක clear කරලා, ඊළඟ ණයට roll කරනවා. වෙනස තියෙන්නේ <em>මොන ණයද මුලින්ම target කරන්නේ</em> කියන එකේ විතරයි: <strong>Avalanche</strong> highest interest rate එක මුලින්ම target කරනවා, ඒක mathematically ණයෙන් එන්න ලාබම විදිය. <strong>Snowball</strong> smallest balance එක මුලින්ම target කරනවා — interest ටිකක් වැඩියෙන් යන්න පුළුවන්, ඒත් ණයක් ඉක්මනින් clear කිරීමෙන් එන momentum එක නිසා, ඒකයි බොහෝ අයව continue කරවන්නේ. Finora දෙකම side by side පෙන්නනවා (සල්ලි වැඩියෙන් save කරන එක mark කරලා) ඔයාට ඕන එක pick කරගන්න.</div>
+  </div>
 
-  <h2 id="reports"><span class="icon">📈</span>Reports &amp; Insights</h2>
-  <ul>
-    <li>The <strong>Reports</strong> tab gives Income/Expense/Net/Savings Rate for any month, year, or (Pro) custom date range, plus a category breakdown and trend-over-time chart.</li>
-    <li><span class="pro">PRO</span> <strong>Advanced Reports</strong> add a by-account breakdown, category spend trend over the last 6 periods, and side-by-side period comparison.</li>
-    <li><strong>📄 Full Report</strong> (button at the top of the Reports tab) puts everything into one polished, printable document for the period you've selected: Financial Health Score, Net Worth Statement, Cash Flow, Spending Analysis, Budget Performance, Debt &amp; Liabilities, Goals &amp; Fixed Obligations, Behavioral Insights, Top Transactions, and a full Transaction List — ready to save as a PDF.</li>
-    <li>Tap <strong>⚙️ Customize</strong> inside the Full Report to show or hide any of its sections — handy if you only want, say, Net Worth and Spending Analysis without the rest. This only decides which sections appear; the report's look and layout stay exactly the same either way, and your choice is remembered for next time.</li>
-    <li>The "View Report" buttons on the <strong>Assets</strong>, <strong>Liabilities</strong>, and <strong>Lending</strong> tabs open the Full Report and jump straight to the relevant section (Net Worth or Debt &amp; Liabilities) — even if you'd previously hidden it with Customize, it's shown again automatically so you always land somewhere useful.</li>
-    <li><strong>Spending Alerts</strong> on the Dashboard automatically flag a category if its spending this month-so-far is up 25%+ versus the same number of days last month (e.g. "Food &amp; Groceries is up 42% vs. this point last month") — a quick nudge, not a full report.</li>
-    <li>Tap any stat tile (Total Income, Total Expense, etc.) to drill into exactly which transactions make it up.</li>
-  </ul>
+  <h2 id="jars"><span class="icon">🏺</span><span data-i18n="en">The 6 Jars &amp; Financial Freedom</span><span class="si-text" data-i18n="si">6 Jars සහ Financial Freedom</span></h2>
+  <div data-i18n="en">
+    <p>The 6 Jars — Necessities, Financial Freedom Account, Long-Term Savings, Education, Play, and Give — each get a percentage of every income transaction. Adjust the percentages in the <strong>6 Jars &amp; Freedom</strong> tab to match your own plan (they should add up to 100%).</p>
+    <div class="note">
+      <strong>New to the 6 Jars idea?</strong> It's a simple money-management method popularised by T. Harv Eker in his book <em>Secrets of the Millionaire Mind</em>: instead of one pool of money, every rupee of income is split, right away, into six labelled "jars" — <strong>Necessities</strong> (daily living costs), <strong>Financial Freedom Account</strong> (long-term investing, never spent), <strong>Long-Term Savings</strong> (bigger planned purchases), <strong>Education</strong> (learning/self-improvement), <strong>Play</strong> (guilt-free fun), and <strong>Give</strong> (charity/gifts). The point isn't the exact percentages — it's that every goal gets its own share automatically, so saving and giving happen by default instead of "whatever's left over." Finora automates this split for you on every income entry. Read more: <a href="https://www.harveker.com/blog/6-step-money-managing-system/" target="_blank" rel="noopener">T. Harv Eker — the 6 Jars money management system</a>.
+    </div>
+    <ul>
+      <li>Set a <strong>Financial Freedom target</strong> — the amount you're aiming to build in your Financial Freedom Account — and track progress toward it.</li>
+      <li>The <strong>Pay Yourself First</strong> prompt appears after logging income, reminding you to move your Financial Freedom share out before spending anything else (can be turned off in Settings if it feels unnecessary).</li>
+    </ul>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <p>6 Jars — Necessities, Financial Freedom Account, Long-Term Savings, Education, Play, සහ Give — හැම income transaction එකකින්ම jar එකිනෙකකට percentage එකක් යනවා. ඔයාගේ plan එකට ගැලපෙන්න <strong>6 Jars &amp; Freedom</strong> tab එකේ percentages වෙනස් කරගන්න (ඔක්කොම එකතු කලාම 100% වෙන්න ඕන).</p>
+    <div class="note si-text">
+      <strong>6 Jars idea එකට අලුත්ද?</strong> මේක T. Harv Eker ගේ <em>Secrets of the Millionaire Mind</em> පොතෙන් popular වෙච්ච simple money-management method එකක්: එක pool එකක සල්ලි තියනවා වෙනුවට, income එකේ හැම රුපියලක්ම, ඒ ගමන්ම, "jars" ලේබල් කරපු හය ක්වට split වෙනවා — <strong>Necessities</strong> (දිනපතා වියදම්), <strong>Financial Freedom Account</strong> (long-term investing, කවදාවත් වියදම් නොකරන), <strong>Long-Term Savings</strong> (ලොකු planned purchases), <strong>Education</strong> (ඉගෙනීම/self-improvement), <strong>Play</strong> (guilt නැතුව විනෝද වෙන්න), සහ <strong>Give</strong> (charity/gifts). Point එක exact percentages නෙවෙයි — හැම goal එකකටම automatic ව share එකක් එනවා කියන එකයි, ඒ නිසා save කරන එකත් give කරන එකත් "ඉතුරු වුනොත්" කියලා නෙවෙයි, default ම වෙනවා. හැම income entry එකකටම මේ split එක Finora automatic ව කරනවා.</div>
+    <ul>
+      <li>ඔයාගේ Financial Freedom Account එකේ build කරගන්න ඕන amount එකක් <strong>Financial Freedom target</strong> එකක් විදියට set කරලා, progress එක track කරන්න.</li>
+      <li>Income log කරලා ටික වෙලාවකින් <strong>Pay Yourself First</strong> prompt එකක් එනවා, වෙන මොකටහරි වියදම් කරන්න කලින් Financial Freedom share එක ගලවාගන්න කියලා මතක් කරන්න (ඕන නැත්නම් Settings එකෙන් off කරගන්න පුළුවන්).</li>
+    </ul>
+  </div>
 
-  <h2 id="health"><span class="icon">🏆</span>Financial Health Score</h2>
-  <p>A 0–100 score on the Dashboard combining your Savings Rate, Net Worth health (assets vs. debt), and Debt Payoff Progress into one general check-in indicator. It's a simplified heuristic, not financial advice.</p>
+  <h2 id="budgets"><span class="icon">📊</span><span data-i18n="en">Budget Limits</span><span class="si-text" data-i18n="si">Budget සීමා</span></h2>
+  <div data-i18n="en"><p>Set an optional monthly spending limit per jar or per expense category in <strong>6 Jars &amp; Freedom → Budget Limits</strong>. A progress bar turns amber near the limit and red once you've gone over it — purely a visual nudge, nothing is blocked.</p></div>
+  <div class="si-text" data-i18n="si"><p><strong>6 Jars &amp; Freedom → Budget Limits</strong> එකේ jar එකකට හෝ expense category එකකට optional monthly spending limit එකක් set කරගන්න පුළුවන්. Limit එකට close වෙනකොට progress bar එක amber වෙනවා, limit එක ඉක්මවනකොට red වෙනවා — මේක visual nudge එකක් විතරයි, කිසිම එකක් block වෙන්නේ නෑ.</p></div>
 
-  <h2 id="backup"><span class="icon">☁️</span>Backup: Save/Load, Cloud Sync &amp; Google Drive</h2>
-  <ul>
-    <li><strong>Save Data / Load Data</strong> (top of every page) downloads or restores a local backup file — works with no account at all.</li>
-    <li><strong>Cloud Sync</strong> (Settings) creates a free account so your data backs up automatically and follows you to any device you sign in on.</li>
-    <li><strong>Google Drive Backup</strong> (Settings, Pro) saves a backup copy directly to your own Google Drive.</li>
-  </ul>
+  <h2 id="recurring"><span class="icon">🔁</span><span data-i18n="en">Recurring Transactions</span><span class="si-text" data-i18n="si">Recurring Transactions</span></h2>
+  <div data-i18n="en"><p>For things that repeat every month — rent, salary, subscriptions — set up a template once in the <strong>Recurring Transactions</strong> card (Transactions tab): name, amount, account, and frequency. Finora automatically logs the real transaction each time you open the app after it comes due, with a confirmation toast. Pause or delete a template anytime; past transactions it already created are untouched.</p></div>
+  <div class="si-text" data-i18n="si"><p>හැම මාසෙම repeat වෙන දේවල් (rent, salary, subscriptions) සඳහා, <strong>Transactions</strong> tab එකේ <strong>Recurring Transactions</strong> card එකේ එක පාරක් template එකක් හදාගන්න: name එක, amount එක, account එක, frequency එක. Due date එක ආවට පස්සේ ඔයා app එක open කරන හැම පාරකම, confirmation toast එකක් එක්ක real transaction එක Finora automatic ව log කරනවා. ඕන වෙලාවක template එකක් pause හෝ delete කරන්න පුළුවන්; දැනටමත් create වෙච්ච past transactions වලට කිසි effect එකක් නෑ.</p></div>
 
-  <h2 id="household"><span class="icon">👨‍👩‍👧</span>Shared Household <span class="pro">PRO</span></h2>
-  <p>Invite family members by email to full view + edit access on your synced data — they don't need their own Pro subscription while working inside your household. Manage or revoke invites anytime from Settings.</p>
+  <h2 id="goals"><span class="icon">🎯</span><span data-i18n="en">Savings Goals</span><span class="si-text" data-i18n="si">Savings Goals</span></h2>
+  <div data-i18n="en"><p>Break your Long-Term Savings jar into named sub-goals (e.g. "Emergency Fund", "New Laptop") with a target amount, so you can see progress toward each one individually rather than just one lump balance.</p></div>
+  <div class="si-text" data-i18n="si"><p>ඔයාගේ Long-Term Savings jar එක name කරපු sub-goals වලට (උදා: "Emergency Fund", "New Laptop") target amount එකක් එක්ක බෙදාගන්න, එකම lump balance එකක් නෙවෙයි, එකිනෙකේ progress එක වෙනම බලාගන්න පුළුවන් වෙන්න.</p></div>
 
-  <h2 id="pro"><span class="icon">⭐</span>Finora Pro</h2>
-  <p>Pro removes ads, unlocks editing past entries, Advanced Reports, Google Drive Backup, and Shared Household. Subscribe from Settings — 🇱🇰 PayHere for LKR, or 🌍 card/Apple Pay/Google Pay via Dodo Payments for everyone else. Cancel anytime; you keep Pro until the end of the period you've already paid for. See the <a href="terms.html#refunds">Refund &amp; Cancellation Policy</a> for details.</p>
+  <h2 id="reports"><span class="icon">📈</span><span data-i18n="en">Reports &amp; Insights</span><span class="si-text" data-i18n="si">Reports සහ Insights</span></h2>
+  <div data-i18n="en">
+    <ul>
+      <li>The <strong>Reports</strong> tab gives Income/Expense/Net/Savings Rate for any month, year, or (Pro) custom date range, plus a category breakdown and trend-over-time chart.</li>
+      <li><span class="pro">PRO</span> <strong>Advanced Reports</strong> add a by-account breakdown, category spend trend over the last 6 periods, and side-by-side period comparison.</li>
+      <li><strong>📄 Full Report</strong> (button at the top of the Reports tab) puts everything into one polished, printable document for the period you've selected: Financial Health Score, Net Worth Statement, Cash Flow, Spending Analysis, Budget Performance, Debt &amp; Liabilities, Goals &amp; Fixed Obligations, Behavioral Insights, Top Transactions, and a full Transaction List — ready to save as a PDF.</li>
+      <li>Tap <strong>⚙️ Customize</strong> inside the Full Report to show or hide any of its sections — handy if you only want, say, Net Worth and Spending Analysis without the rest. This only decides which sections appear; the report's look and layout stay exactly the same either way, and your choice is remembered for next time.</li>
+      <li>The "View Report" buttons on the <strong>Assets</strong>, <strong>Liabilities</strong>, and <strong>Lending</strong> tabs open the Full Report and jump straight to the relevant section (Net Worth or Debt &amp; Liabilities) — even if you'd previously hidden it with Customize, it's shown again automatically so you always land somewhere useful.</li>
+      <li><strong>Spending Alerts</strong> on the Dashboard automatically flag a category if its spending this month-so-far is up 25%+ versus the same number of days last month (e.g. "Food &amp; Groceries is up 42% vs. this point last month") — a quick nudge, not a full report.</li>
+      <li>Tap any stat tile (Total Income, Total Expense, etc.) to drill into exactly which transactions make it up.</li>
+    </ul>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <ul>
+      <li><strong>Reports</strong> tab එකෙන් ඕන මාසයකට, අවුරුද්දකට, හෝ (Pro) custom date range එකකට Income/Expense/Net/Savings Rate එක, ඒ එක්ක category breakdown එකක් සහ trend-over-time chart එකක් ලැබෙනවා.</li>
+      <li><span class="pro">PRO</span> <strong>Advanced Reports</strong> වලින් account එකින් එක breakdown එකක්, last periods 6 ක category spend trend එකක්, සහ period දෙකක් side-by-side compare කරන එකක් extra ලැබෙනවා.</li>
+      <li><strong>📄 Full Report</strong> (Reports tab එකේ උඩින් තියෙන button එක) ඔයා select කරපු period එකට hama දේම එකම polished, printable document එකකට දානවා: Financial Health Score, Net Worth Statement, Cash Flow, Spending Analysis, Budget Performance, Debt &amp; Liabilities, Goals &amp; Fixed Obligations, Behavioral Insights, Top Transactions, සහ සම්පූර්ණ Transaction List එකක් — PDF එකක් විදියට save කරගන්න ready.</li>
+      <li>Full Report එක ඇතුළේ <strong>⚙️ Customize</strong> tap කරලා ඕන sections විතරක් show/hide කරගන්න පුළුවන් — උදා: Net Worth සහ Spending Analysis විතරක් ඕන නම් useful. මේකෙන් තීරණය වෙන්නේ මොන sections පෙන්වනවද කියන එක විතරයි; report එකේ look එකයි layout එකයි දෙකම එක විදියටම තියෙනවා, ඊළඟ පාරටත් ඔයාගේ choice එක මතක තියාගන්නවා.</li>
+      <li><strong>Assets</strong>, <strong>Liabilities</strong>, <strong>Lending</strong> tabs වල "View Report" buttons වලින් Full Report එක open කරලා අදාළ section එකට (Net Worth හෝ Debt &amp; Liabilities) කෙලින්ම jump කරනවා — Customize එකෙන් කලින් hide කරලා තිබුනත්, ආයෙත් automatic ව show වෙනවා, ඔයා හැමදාම useful තැනකට ළඟා වෙන්න.</li>
+      <li>Dashboard එකේ <strong>Spending Alerts</strong> වලින්, මේ මාසෙ මේ වෙනකන් category එකක වියදම පසුගිය මාසේ ඒ දවස් ගාණටම වඩා 25%+ වැඩි නම් automatic ව flag කරනවා (උදා: "Food &amp; Groceries is up 42% vs. this point last month") — මේක quick nudge එකක් විතරයි, full report එකක් නෙවෙයි.</li>
+      <li>ඕන stat tile එකක් (Total Income, Total Expense, ආදිය) tap කරලා ඒක හදපු transactions මොනවද කියලා drill down කරන්න පුළුවන්.</li>
+    </ul>
+  </div>
 
-  <h2 id="referral"><span class="icon">🎁</span>Refer a Friend</h2>
-  <p>Every signed-in account has its own referral link, shown under <strong>Settings → Refer a Friend</strong> — copy it or tap <strong>📤 Share</strong> to send it straight to WhatsApp or wherever you'd share a link. The link doesn't drop your friend cold into the app — it opens a short intro page about Finora and the reward first, with a clear "Get Started Free" button that takes them straight to sign-up. Anyone who creates a new Finora account through your link earns you both a reward:</p>
-  <ul>
-    <li>Once your friend has signed up <strong>and</strong> actually started using the app (added an account and logged at least one transaction, a few days after signing up), <strong>you both get 5 bonus days of Finora Pro, free</strong> — no card, no strings attached.</li>
-    <li>This check happens automatically in the background the next time either of you has the app open — there's nothing to claim manually.</li>
-    <li>Bonus Pro days are capped at 60 per person per year, so there's always a reason to eventually subscribe for real if Finora's earning a permanent place in your routine.</li>
-    <li>Your Settings page shows a running count of how many friends have signed up through your link and how many have earned you a reward.</li>
-  </ul>
-  <div class="note">The referral reward currently only triggers when your friend signs up using <strong>Email + Password</strong> (under Cloud Sync → "prefer something else?"). Signing up with Google doesn't attribute a referral yet — if that matters to you, ask your friend to use the email option instead.</div>
+  <h2 id="health"><span class="icon">🏆</span><span data-i18n="en">Financial Health Score</span><span class="si-text" data-i18n="si">Financial Health Score එක</span></h2>
+  <div data-i18n="en"><p>A 0–100 score on the Dashboard combining your Savings Rate, Net Worth health (assets vs. debt), and Debt Payoff Progress into one general check-in indicator. It's a simplified heuristic, not financial advice.</p></div>
+  <div class="si-text" data-i18n="si"><p>Dashboard එකේ තියෙන 0–100 score එකක්, ඔයාගේ Savings Rate එක, Net Worth health එක (assets vs. debt), සහ Debt Payoff Progress එක එකතු කරලා, එක general check-in indicator එකක් විදියට පෙන්නනවා. මේක simplified heuristic එකක් විතරයි, financial advice එකක් නෙවෙයි.</p></div>
 
-  <h2 id="pwa"><span class="icon">📱</span>Installing Finora as an App</h2>
-  <p>Finora can be installed like a native app, with an icon on your home screen and the ability to open with no internet connection:</p>
-  <ul>
-    <li><strong>Android (Chrome):</strong> open finora.com.lk, tap the menu (⋮), and choose <strong>Add to Home Screen</strong> or <strong>Install app</strong>.</li>
-    <li><strong>iPhone/iPad (Safari):</strong> open finora.com.lk, tap the Share icon, then <strong>Add to Home Screen</strong>.</li>
-    <li><strong>Desktop (Chrome/Edge):</strong> look for the install icon in the address bar.</li>
-  </ul>
-  <div class="note">Cloud Sync, Google Drive, and ads all need an internet connection as usual — but the app itself opens instantly offline once installed.</div>
+  <h2 id="backup"><span class="icon">☁️</span><span data-i18n="en">Backup: Save/Load, Cloud Sync &amp; Google Drive</span><span class="si-text" data-i18n="si">Backup: Save/Load, Cloud Sync සහ Google Drive</span></h2>
+  <div data-i18n="en">
+    <ul>
+      <li><strong>Save Data / Load Data</strong> (top of every page) downloads or restores a local backup file — works with no account at all.</li>
+      <li><strong>Cloud Sync</strong> (Settings) creates a free account so your data backs up automatically and follows you to any device you sign in on.</li>
+      <li><strong>Google Drive Backup</strong> (Settings, Pro) saves a backup copy directly to your own Google Drive.</li>
+    </ul>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <ul>
+      <li><strong>Save Data / Load Data</strong> (හැම page එකකම උඩින්) local backup file එකක් download කරගන්න/restore කරගන්න පුළුවන් — account එකක් නැතුවත් වැඩ කරනවා.</li>
+      <li><strong>Cloud Sync</strong> (Settings) — free account එකක් හදාගත්තොත්, ඔයාගේ data එක automatic ව backup වෙලා, ඔයා sign in වෙන ඕනම device එකකට follow වෙනවා.</li>
+      <li><strong>Google Drive Backup</strong> (Settings, Pro) — ඔයාගේම Google Drive එකට කෙලින්ම backup copy එකක් save කරගන්න පුළුවන්.</li>
+    </ul>
+  </div>
 
-  <h2 id="currency"><span class="icon">🌍</span>Multiple Currencies</h2>
-  <p>Set your <strong>Home Currency</strong> from the dropdown at the top of the app — every total on the Dashboard and Reports is shown in this currency. Individual accounts can be held in a different currency (with their own exchange rate to Home Currency), useful for a foreign bank account or a USD wallet.</p>
+  <h2 id="household"><span class="icon">👨‍👩‍👧</span><span data-i18n="en">Shared Household</span><span class="si-text" data-i18n="si">Shared Household</span> <span class="pro">PRO</span></h2>
+  <div data-i18n="en"><p>Invite family members by email to full view + edit access on your synced data — they don't need their own Pro subscription while working inside your household. Manage or revoke invites anytime from Settings.</p></div>
+  <div class="si-text" data-i18n="si"><p>Family members ව email එකෙන් invite කරලා, ඔයාගේ synced data එකට full view + edit access දෙන්න පුළුවන් — ඔයාගේ household එක ඇතුළේ වැඩ කරනකොට ඒ අයට වෙනම Pro subscription එකක් ඕන නෑ. ඕන වෙලාවක Settings එකෙන් invites manage හෝ revoke කරගන්න පුළුවන්.</p></div>
 
-  <h2 id="privacy"><span class="icon">🔒</span>Privacy &amp; Security</h2>
-  <ul>
-    <li>With no Cloud Sync account, everything stays only in your browser — nothing is sent anywhere.</li>
-    <li>An optional <strong>App Password</strong> (Settings) guards the "Clear All Data" action against an accidental tap — it's a local safety net, not a full app lock, and is never sent anywhere or synced to the cloud.</li>
-    <li>Full details in the <a href="privacy-policy.html">Privacy Policy</a>.</li>
-  </ul>
+  <h2 id="pro"><span class="icon">⭐</span><span data-i18n="en">Finora Pro</span><span class="si-text" data-i18n="si">Finora Pro</span></h2>
+  <div data-i18n="en"><p>Pro removes ads, unlocks editing past entries, Advanced Reports, Google Drive Backup, and Shared Household. Subscribe from Settings — 🇱🇰 PayHere for LKR, or 🌍 card/Apple Pay/Google Pay via Dodo Payments for everyone else. Cancel anytime; you keep Pro until the end of the period you've already paid for. See the <a href="terms.html#refunds">Refund &amp; Cancellation Policy</a> for details.</p></div>
+  <div class="si-text" data-i18n="si"><p>Pro එකෙන් ads ඉවත් වෙනවා, past entries edit කරන්න, Advanced Reports, Google Drive Backup, සහ Shared Household unlock වෙනවා. Settings එකෙන් subscribe කරන්න — LKR සඳහා 🇱🇰 PayHere, අනිත් හැම කෙනෙකුටම 🌍 card/Apple Pay/Google Pay via Dodo Payments. ඕන වෙලාවක cancel කරන්න පුළුවන්; ඔයා දැනටමත් pay කරපු period එකේ අන්තිම දවස දක්වා Pro එක තියෙනවා. වැඩි විස්තර <a href="terms.html#refunds">Refund &amp; Cancellation Policy</a> එකේ බලන්න.</p></div>
 
-  <h2 id="faq"><span class="icon">❓</span>FAQ</h2>
-  <h3>Why doesn't a transfer count as an expense?</h3>
-  <p>Because it isn't one — moving Rs 10,000 from Cash to your bank account doesn't make you poorer, it's the same money in a different place. Only a transfer's <em>bank fee</em>, if any, is real money spent, so that part is counted.</p>
-  <h3>Can I edit or delete a past transaction?</h3>
-  <p>Yes — editing past entries is a Pro feature (adding new ones is always free). Every delete asks for confirmation first, unless you've turned that off in Settings (Pro).</p>
-  <h3>What happens to my data if I stop paying for Pro?</h3>
-  <p>Nothing is deleted. You simply lose access to the Pro-only features (Advanced Reports, editing past entries, Drive Backup, Household invites, and ads come back) — all your data stays exactly as it was.</p>
-  <h3>I found a bug or have a suggestion.</h3>
-  <p>Email <a href="mailto:wroshan23@gmail.com">wroshan23@gmail.com</a> — happy to hear it.</p>
+  <h2 id="referral"><span class="icon">🎁</span><span data-i18n="en">Refer a Friend</span><span class="si-text" data-i18n="si">යාළුවෙක්ට Refer කරන්න</span></h2>
+  <div data-i18n="en">
+    <p>Every signed-in account has its own referral link, shown under <strong>Settings → Refer a Friend</strong> — copy it or tap <strong>📤 Share</strong> to send it straight to WhatsApp or wherever you'd share a link. The link doesn't drop your friend cold into the app — it opens a short intro page about Finora and the reward first, with a clear "Get Started Free" button that takes them straight to sign-up. Anyone who creates a new Finora account through your link earns you both a reward:</p>
+    <ul>
+      <li>Once your friend has signed up <strong>and</strong> actually started using the app (added an account and logged at least one transaction, a few days after signing up), <strong>you both get 5 bonus days of Finora Pro, free</strong> — no card, no strings attached.</li>
+      <li>This check happens automatically in the background the next time either of you has the app open — there's nothing to claim manually.</li>
+      <li>Bonus Pro days are capped at 60 per person per year, so there's always a reason to eventually subscribe for real if Finora's earning a permanent place in your routine.</li>
+      <li>Your Settings page shows a running count of how many friends have signed up through your link and how many have earned you a reward.</li>
+    </ul>
+    <div class="note">The referral reward currently only triggers when your friend signs up using <strong>Email + Password</strong> (under Cloud Sync → "prefer something else?"). Signing up with Google doesn't attribute a referral yet — if that matters to you, ask your friend to use the email option instead.</div>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <p>Sign in වෙච්ච හැම account එකකටම ඒකේම referral link එකක් තියෙනවා, <strong>Settings → Refer a Friend</strong> යටතේ පේනවා — ඒක copy කරන්න, නැත්නම් <strong>📤 Share</strong> tap කරලා WhatsApp එකට හෝ ඕන තැනකට කෙලින්ම send කරන්න. ඒ link එකෙන් ඔයාගේ යාළුවා කෙලින්ම app එකට drop කරන්නේ නෑ — මුලින්ම Finora එක ගැනයි reward එක ගැනයි short intro page එකක් open වෙනවා, clear "Get Started Free" button එකක් එක්ක කෙලින්ම sign-up එකට යනවා. ඔයාගේ link එකෙන් කවුරුහරි අලුත් Finora account එකක් හදාගත්තොත්, දෙන්නටම reward එකක් ලැබෙනවා:</p>
+    <ul>
+      <li>ඔයාගේ යාළුවා sign up වෙලා <strong>ඒ වගේම</strong> app එක actual ව use කරන්න පටන්ගත්තට පස්සේ (account එකක් add කරලා, sign up වෙලා දවස් කීපයකින් අඩුම ගානේ transaction එකක් log කරලා), <strong>දෙන්නටම Finora Pro bonus days 5ක් free</strong> ලැබෙනවා — card එකක් නෑ, කිසිම strings attached නෑ.</li>
+      <li>මේ check එක ඔයා දෙන්නගෙන් ඕන කෙනෙක් ඊළඟට app එක open කරනකොට background එකේ automatic ව වෙනවා — manually claim කරන්න ඕන කිසි එකක් නෑ.</li>
+      <li>Bonus Pro days එකකට per year 60කට cap කරලා තියෙනවා, ඒ නිසා Finora එක ඔයාගේ routine එකේ permanent තැනක් ගත්තොත්, ඇත්තටම subscribe කරන්න reason එකක් හැමදාම තියෙනවා.</li>
+      <li>ඔයාගේ Settings page එකේ, ඔයාගේ link එකෙන් කී යාළුවෝ sign up වෙලාද, කීදෙනෙක් ඔයාට reward එකක් ගත්තද කියන running count එක පෙන්නනවා.</li>
+    </ul>
+    <div class="note si-text">Referral reward එක දැනට trigger වෙන්නේ ඔයාගේ යාළුවා <strong>Email + Password</strong> එකෙන් sign up වුනොත් විතරයි (Cloud Sync → "prefer something else?" යටතේ). Google එකෙන් sign up වෙන එකට referral attribute වෙන්නේ නෑ තාම — ඒක ඔයාට matter කරනවා නම්, ඔයාගේ යාළුවගෙන් email option එක use කරන්න කියන්න.</div>
+  </div>
 
-  <p style="margin-top:40px;"><a href="index.html">&larr; Back to Finora</a></p>
+  <h2 id="pwa"><span class="icon">📱</span><span data-i18n="en">Installing Finora as an App</span><span class="si-text" data-i18n="si">Finora එක App එකක් විදියට Install කරගන්න</span></h2>
+  <div data-i18n="en">
+    <p>Finora can be installed like a native app, with an icon on your home screen and the ability to open with no internet connection:</p>
+    <ul>
+      <li><strong>Android (Chrome):</strong> open finora.com.lk, tap the menu (⋮), and choose <strong>Add to Home Screen</strong> or <strong>Install app</strong>.</li>
+      <li><strong>iPhone/iPad (Safari):</strong> open finora.com.lk, tap the Share icon, then <strong>Add to Home Screen</strong>.</li>
+      <li><strong>Desktop (Chrome/Edge):</strong> look for the install icon in the address bar.</li>
+    </ul>
+    <div class="note">Cloud Sync, Google Drive, and ads all need an internet connection as usual — but the app itself opens instantly offline once installed.</div>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <p>Finora එක native app එකක් වගේ install කරගන්න පුළුවන්, home screen එකේ icon එකක් එක්ක, internet connection එකක් නැතුවත් open කරන්න පුළුවන් විදියට:</p>
+    <ul>
+      <li><strong>Android (Chrome):</strong> finora.com.lk open කරලා, menu (⋮) tap කරලා, <strong>Add to Home Screen</strong> හෝ <strong>Install app</strong> select කරන්න.</li>
+      <li><strong>iPhone/iPad (Safari):</strong> finora.com.lk open කරලා, Share icon එක tap කරලා, <strong>Add to Home Screen</strong> select කරන්න.</li>
+      <li><strong>Desktop (Chrome/Edge):</strong> address bar එකේ install icon එක හොයාගන්න.</li>
+    </ul>
+    <div class="note si-text">Cloud Sync, Google Drive, සහ ads වලට usual විදියටම internet connection එකක් ඕන — ඒත් install කරගත්තට පස්සේ app එකම offline instant ම open වෙනවා.</div>
+  </div>
+
+  <h2 id="currency"><span class="icon">🌍</span><span data-i18n="en">Multiple Currencies</span><span class="si-text" data-i18n="si">Currency කිහිපයක්</span></h2>
+  <div data-i18n="en"><p>Set your <strong>Home Currency</strong> from the dropdown at the top of the app — every total on the Dashboard and Reports is shown in this currency. Individual accounts can be held in a different currency (with their own exchange rate to Home Currency), useful for a foreign bank account or a USD wallet.</p></div>
+  <div class="si-text" data-i18n="si"><p>App එකේ උඩින් තියෙන dropdown එකෙන් ඔයාගේ <strong>Home Currency</strong> එක set කරගන්න — Dashboard එකේ සහ Reports වල හැම total එකක්ම පෙන්වන්නේ මේ currency එකෙන්. Individual accounts වෙනම currency එකක (Home Currency එකට එහෙම exchange rate එකක් එක්ක) තියාගන්න පුළුවන්, foreign bank account එකකට හෝ USD wallet එකකට useful.</p></div>
+
+  <h2 id="privacy"><span class="icon">🔒</span><span data-i18n="en">Privacy &amp; Security</span><span class="si-text" data-i18n="si">Privacy සහ Security</span></h2>
+  <div data-i18n="en">
+    <ul>
+      <li>With no Cloud Sync account, everything stays only in your browser — nothing is sent anywhere.</li>
+      <li>An optional <strong>App Password</strong> (Settings) guards the "Clear All Data" action against an accidental tap — it's a local safety net, not a full app lock, and is never sent anywhere or synced to the cloud.</li>
+      <li>Full details in the <a href="privacy-policy.html">Privacy Policy</a>.</li>
+    </ul>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <ul>
+      <li>Cloud Sync account එකක් නැත්නම්, හැම දේම ඔයාගේ browser එකේම ඉතුරු වෙනවා — කිසි එකක් කොහෙවත් send වෙන්නේ නෑ.</li>
+      <li>Optional <strong>App Password</strong> එකක් (Settings) "Clear All Data" action එක accidental tap එකකින් guard කරනවා — මේක local safety net එකක් විතරයි, full app lock එකක් නෙවෙයි, කිසි තැනකටවත් send වෙන්නේ හෝ cloud එකට sync වෙන්නේ නෑ.</li>
+      <li>සම්පූර්ණ විස්තර <a href="privacy-policy.html">Privacy Policy</a> එකේ.</li>
+    </ul>
+  </div>
+
+  <h2 id="faq"><span class="icon">❓</span><span data-i18n="en">FAQ</span><span class="si-text" data-i18n="si">නිතර අහන ප්‍රශ්න (FAQ)</span></h2>
+  <div data-i18n="en">
+    <h3>Why doesn't a transfer count as an expense?</h3>
+    <p>Because it isn't one — moving Rs 10,000 from Cash to your bank account doesn't make you poorer, it's the same money in a different place. Only a transfer's <em>bank fee</em>, if any, is real money spent, so that part is counted.</p>
+    <h3>Can I edit or delete a past transaction?</h3>
+    <p>Yes — editing past entries is a Pro feature (adding new ones is always free). Every delete asks for confirmation first, unless you've turned that off in Settings (Pro).</p>
+    <h3>What happens to my data if I stop paying for Pro?</h3>
+    <p>Nothing is deleted. You simply lose access to the Pro-only features (Advanced Reports, editing past entries, Drive Backup, Household invites, and ads come back) — all your data stays exactly as it was.</p>
+    <h3>I found a bug or have a suggestion.</h3>
+    <p>Email <a href="mailto:finoraadmin@gmail.com">finoraadmin@gmail.com</a>, or use <strong>Report an Issue</strong> in the app's side menu (☰ → More → Report an Issue) to reach us by email or WhatsApp — happy to hear it.</p>
+  </div>
+  <div class="si-text" data-i18n="si">
+    <h3 class="si-text">Transfer එකක් expense එකක් විදියට count වෙන්නේ නැත්තේ ඇයි?</h3>
+    <p>මොකද ඒක expense එකක් නෙවෙයි — Cash එකේ ඉඳන් ඔයාගේ bank account එකට Rs 10,000ක් move කරපු එකෙන් ඔයා poor වෙන්නේ නෑ, ඒ සල්ලිම වෙන තැනක තියෙනවා විතරයි. Transfer එකේ <em>bank fee</em> එකක් තියෙනවා නම් විතරයි, ඒක real ව වියදම් වෙච්ච සල්ලි, ඒ කොටස විතරයි count වෙන්නේ.</p>
+    <h3 class="si-text">Past transaction එකක් edit හෝ delete කරන්න පුළුවන්ද?</h3>
+    <p>ඔව් — past entries edit කරන එක Pro feature එකක් (අලුතින් add කරන එක හැමදාම free). Settings එකෙන් off කරලා නැත්නම් (Pro), delete කරන්න කලින් හැමදාම confirmation එකක් අහනවා.</p>
+    <h3 class="si-text">Pro එකට pay කරන එක නවත්තුවොත් මගේ data එකට මොකද වෙන්නේ?</h3>
+    <p>කිසි එකක් delete වෙන්නේ නෑ. Pro-only features (Advanced Reports, past entries edit කිරීම, Drive Backup, Household invites, සහ ads ආයෙත් එනවා) විතරක් access වෙන්නේ නැතුව යනවා — ඔයාගේ data එක ඔක්කොම තිබ්බ විදියටම තියෙනවා.</p>
+    <h3 class="si-text">මට bug එකක් හම්බවුනා, නැත්නම් suggestion එකක් තියෙනවා.</h3>
+    <p><a href="mailto:finoraadmin@gmail.com">finoraadmin@gmail.com</a> එකට email කරන්න, නැත්නම් app එකේ side menu එකෙන් (☰ → More → Report an Issue) email හෝ WhatsApp එකෙන් අපිට reach වෙන්න — අහගන්න කැමතියි.</p>
+  </div>
+
+  <p style="margin-top:40px;"><a href="index.html"><span data-i18n="en">&larr; Back to Finora</span><span class="si-text" data-i18n="si">&larr; Finora එකට ආපහු</span></a></p>
 </div>
+<script>
+  function setGuideLang(lang) {
+    document.body.classList.toggle('show-si', lang === 'si');
+    document.getElementById('langBtnEn').classList.toggle('active', lang !== 'si');
+    document.getElementById('langBtnSi').classList.toggle('active', lang === 'si');
+    try { localStorage.setItem('finora_guide_lang', lang); } catch (e) {}
+  }
+  (function () {
+    var saved = 'en';
+    try { saved = localStorage.getItem('finora_guide_lang') || 'en'; } catch (e) {}
+    setGuideLang(saved);
+  })();
+</script>
 </body>
 </html>

@@ -533,6 +533,20 @@
   button.primary { background: var(--series-1); color: #fff; border-color: var(--series-1); box-shadow: var(--shadow-md); }
   button.primary:hover { filter: brightness(1.08); }
   button.ghost { background: transparent; box-shadow: none; }
+  /* Dec 2026: the Report an Issue modal's two channel buttons are <a> tags
+     (plain mailto:/wa.me navigation, not JS), so they can't be reached by the
+     button.primary/button.ghost selectors above — restyled individually here
+     by id, rather than broadening those selectors to `a.primary`/`a.ghost`
+     and risking every other anchor in the app that might carry those class
+     names incidentally. */
+  #reportIssueEmailBtn, #reportIssueWhatsappBtn {
+    font: inherit; font-size: 14.5px; font-weight: 600; border-radius: var(--radius-control, 10px);
+    border: 1px solid var(--border); cursor: pointer; transition: filter .12s, transform .12s;
+  }
+  #reportIssueEmailBtn { background: var(--series-1); color: #fff; border-color: var(--series-1); box-shadow: var(--shadow-md); }
+  #reportIssueEmailBtn:hover { filter: brightness(1.08); }
+  #reportIssueWhatsappBtn { background: transparent; color: var(--text-primary); box-shadow: var(--shadow-sm); }
+  #reportIssueEmailBtn:active, #reportIssueWhatsappBtn:active { transform: scale(0.98); }
   button.small { padding: 5px 11px; font-size: 12px; }
   button.danger { color: var(--status-critical); }
   button.dangerFilled { background: var(--status-critical); color: #fff; border-color: var(--status-critical); box-shadow: var(--shadow-md); }
@@ -2801,8 +2815,11 @@
   <section class="tab-panel" id="panel-settings">
     <div class="card">
       <h2>📖 User Guide</h2>
-      <p class="hint" style="margin-bottom:12px;">New to Finora, or not sure what a feature does? The guide covers every tab — accounts, the 6 Jars, transfers, budgets, recurring transactions, backups, and more.</p>
-      <a href="guide.html" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:8px;text-decoration:none;border:1px solid var(--border);color:var(--text-primary);font-size:13px;">Open the User Guide →</a>
+      <p class="hint" style="margin-bottom:12px;">New to Finora, or not sure what a feature does? The guide covers every tab — accounts, the 6 Jars, transfers, budgets, recurring transactions, backups, and more. Available in English and සිංහල (use the language switch at the top of the guide).</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="guide.html#quickstart" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:8px;text-decoration:none;border:1px solid var(--series-1);background:var(--series-1-tint);color:var(--series-1);font-size:13px;font-weight:700;">🚀 Quick Start (new here?)</a>
+        <a href="guide.html" target="_blank" rel="noopener" style="display:inline-block;padding:8px 16px;border-radius:8px;text-decoration:none;border:1px solid var(--border);color:var(--text-primary);font-size:13px;">Open the Full Guide →</a>
+      </div>
     </div>
 
     <div class="card">
@@ -3529,6 +3546,22 @@
     </div>
     <div class="side-drawer-nav" id="sideDrawerNav"></div>
   </nav>
+</div>
+
+<!-- Report an Issue — channel picker (Email / WhatsApp), see
+     openReportIssueModal()/closeReportIssueModal()/setupReportIssueModal(). -->
+<div class="modal-overlay" id="reportIssueModal">
+  <div class="modal" style="max-width:380px;text-align:center;">
+    <h2 style="margin-bottom:6px;">🐞 Report an Issue</h2>
+    <p class="hint" style="margin-top:0;">Found a bug, or something not working right? Tell us directly — whichever's easier.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px;">
+      <a id="reportIssueEmailBtn" href="#" class="primary" style="display:block;text-decoration:none;text-align:center;padding:11px 16px;">✉️ Email us</a>
+      <a id="reportIssueWhatsappBtn" href="#" target="_blank" rel="noopener" class="ghost" style="display:block;text-decoration:none;text-align:center;padding:11px 16px;">💬 WhatsApp us</a>
+    </div>
+    <div class="modal-actions" style="justify-content:center;margin-top:18px;">
+      <button type="button" class="ghost small" id="reportIssueCloseBtn">Close</button>
+    </div>
+  </div>
 </div>
 
 <div class="fab-stack" id="fabStack">
@@ -10367,6 +10400,12 @@
           '<span class="side-drawer-link-ic">🎓</span>Tutorial</button>';
         html += '<a href="mailto:finoraadmin@gmail.com" class="side-drawer-link" data-side-action="contact">' +
           '<span class="side-drawer-link-ic">✉️</span>Contact Us</a>';
+        // Dec 2026: a dedicated "something's broken" entry, distinct from the
+        // general Contact Us above — opens a small modal offering both Email
+        // and WhatsApp, rather than committing to one channel. See
+        // openReportIssueModal()/closeReportIssueModal() below.
+        html += '<button type="button" class="side-drawer-link" data-side-action="report-issue">' +
+          '<span class="side-drawer-link-ic">🐞</span>Report an Issue</button>';
       }
     });
     html += '<div class="side-drawer-section-label">Account</div>';
@@ -10418,6 +10457,7 @@
       var action = link.getAttribute("data-side-action");
       if (action === "tutorial") { closeSideDrawer(); openOnboardingModal(); return; }
       if (action === "contact") { closeSideDrawer(); return; } // native mailto: navigation, not prevented
+      if (action === "report-issue") { closeSideDrawer(); openReportIssueModal(); return; }
       if (action === "auth") {
         closeSideDrawer();
         var isSignedIn = typeof cloudSession !== "undefined" && !!cloudSession;
@@ -10426,6 +10466,58 @@
         return;
       }
       if (link.getAttribute("data-goto-tab")) closeSideDrawer(); // let the click bubble to the global [data-goto-tab] handler for activateTab()
+    });
+  }
+
+  /* ================= Report an Issue modal (Dec 2026) =================
+     A lightweight channel picker — Email or WhatsApp — rather than a form,
+     since there's no backend to receive a structured bug report anyway.
+     Both links are plain mailto:/wa.me URLs built client-side (no network
+     call, nothing stored), same "no new backend" spirit as the existing
+     Contact Us mailto: link above. The WhatsApp message is pre-filled with
+     the app version/user-agent so a short report still carries useful
+     context even if the person just sends "it's broken". */
+  function openReportIssueModal() {
+    var modal = $("reportIssueModal");
+    if (!modal) return;
+    var context = "\n\n(Finora " + (typeof APP_VERSION !== "undefined" ? APP_VERSION : "") + " — " + navigator.userAgent + ")";
+    var waText = encodeURIComponent("Hi Finora team, I ran into an issue with the app:\n" + context);
+    var mailBody = encodeURIComponent("Describe the issue here:\n" + context);
+    $("reportIssueEmailBtn").href = "mailto:finoraadmin@gmail.com?subject=" + encodeURIComponent("Finora — Issue report") + "&body=" + mailBody;
+    $("reportIssueWhatsappBtn").href = "https://wa.me/94719404604?text=" + waText;
+    modal.classList.add("show");
+  }
+  function closeReportIssueModal() { $("reportIssueModal").classList.remove("show"); }
+  function setupReportIssueModal() {
+    var modal = $("reportIssueModal");
+    if (!modal) return;
+    $("reportIssueCloseBtn").addEventListener("click", closeReportIssueModal);
+    modal.addEventListener("click", function (evt) { if (evt.target === modal) closeReportIssueModal(); });
+    modal.querySelectorAll("a").forEach(function (a) { a.addEventListener("click", function () { setTimeout(closeReportIssueModal, 200); }); });
+  }
+
+  /* ================= Keyboard-aware scroll for input sheets (Dec 2026) =================
+     On a phone, focusing an input near the bottom of the Quick Add sheet (or
+     any modal/bottom-sheet form) can leave it hidden behind the on-screen
+     keyboard, forcing extra manual scrolling to see what's being typed or to
+     reach the Add/Save button afterwards. Centering the focused field a
+     moment after focus (letting the keyboard's slide-up animation finish
+     first) fixes that without changing the form's layout at all — same
+     scrollIntoView({behavior:"smooth", block:"center"}) pattern already used
+     elsewhere in this file (e.g. openAmountKeypad's txAmount scroll). Scoped
+     to one delegated listener (focusin bubbles, unlike focus) rather than
+     binding every individual field, so it automatically covers new fields
+     added to any current or future sheet/modal with no extra wiring. */
+  function setupKeyboardAwareScroll() {
+    document.addEventListener("focusin", function (evt) {
+      var el = evt.target;
+      if (!el || !el.matches) return;
+      if (!el.matches("input, select, textarea")) return;
+      var container = el.closest(".bottom-sheet, .modal");
+      if (!container) return;
+      setTimeout(function () {
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 320);
     });
   }
 
@@ -12503,7 +12595,15 @@
     $("referralShareBtn").addEventListener("click", function () {
       var link = referralLink();
       if (!link) return;
-      var shareData = { title: "Finora — Manage Money. Grow Wealth.", text: "I've been using Finora to manage my money with the 6 Jars system — try it out:", url: link };
+      // Dec 2026: the share text itself now carries a short app intro (not
+      // just a one-line nudge) — WhatsApp/etc. link-preview cards (built from
+      // refer.html's own OG tags) don't render in every context the share
+      // sheet can send to, so the plain text should stand on its own even
+      // with no preview at all.
+      var shareIntro = "Finora — Manage Money. Grow Wealth. 💰\n" +
+        "I've been using Finora to track my income, expenses and savings with the simple 6 Jars method — every rupee I earn automatically splits into Necessities, Savings, Education, Play, Give and more, so I always know where my money's going.\n" +
+        "Sign up free with my link and we both get 5 bonus days of Finora Pro:";
+      var shareData = { title: "Finora — Manage Money. Grow Wealth.", text: shareIntro, url: link };
       if (navigator.share) {
         navigator.share(shareData).catch(function () { /* user cancelled the share sheet — not an error */ });
       } else {
@@ -13440,6 +13540,8 @@
     setupWelcomeCard();
     setupSideDrawer();
     setupSideDrawerSwipe();
+    setupReportIssueModal();
+    setupKeyboardAwareScroll();
     setupBottomNavToggle();
     setupBottomNavAutoHide();
     setupCloudSync();
