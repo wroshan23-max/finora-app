@@ -79,6 +79,11 @@
     --shadow-lg: 0 12px 32px rgba(20,20,15,0.10), 0 2px 6px rgba(20,20,15,0.06);
     --radius-card: 20px;
     --radius-tile: 16px;
+    /* Dec 2026 modernization round: a dedicated, smaller radius for small
+       controls (buttons, inputs, icon avatars) — distinct from the card/tile
+       radii above so buttons/inputs don't end up as round as a whole card. */
+    --radius-control: 10px;
+    --radius-avatar: 12px;
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
@@ -117,6 +122,8 @@
     --shadow-lg: 0 12px 32px rgba(0,0,0,0.34), 0 2px 6px rgba(0,0,0,0.22);
     --radius-card: 20px;
     --radius-tile: 16px;
+    --radius-control: 10px;
+    --radius-avatar: 12px;
   }
 
   * { box-sizing: border-box; }
@@ -334,10 +341,23 @@
     display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
     border-radius: 10px; font-size: 13px; line-height: 1.5; border: 1px solid var(--border);
   }
-  .insight-item .ic, .attention-item .ic { font-size: 15px; line-height: 1.3; flex-shrink: 0; }
+  /* Dec 2026 modernization round: the plain inline emoji becomes a small
+     colored icon-badge tile (same severity colors the row's own tint/border
+     already used — just solid instead of 14% alpha), matching the Bold design
+     concept's colored-square icon treatment on Needs Attention / Insights
+     rows. Still the exact same emoji per item (computeNeedsAttention()'s own
+     .icon, or Finora Insights' own icon) — only the container around it. */
+  .insight-item .ic, .attention-item .ic {
+    width: 34px; height: 34px; border-radius: var(--radius-avatar, 12px);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; line-height: 1; flex-shrink: 0; background: var(--surface-2);
+  }
   .insight-item.positive, .attention-item.opportunity { background: var(--status-good-tint); border-color: var(--status-good); }
   .insight-item.attention, .attention-item.warning { background: rgba(250,178,25,0.14); border-color: var(--status-warning); }
   .insight-item.critical, .attention-item.urgent { background: var(--series-8-tint); border-color: var(--status-critical); }
+  .insight-item.positive .ic, .attention-item.opportunity .ic { background: var(--status-good); }
+  .insight-item.attention .ic, .attention-item.warning .ic { background: var(--status-warning); }
+  .insight-item.critical .ic, .attention-item.urgent .ic { background: var(--status-critical); }
   .attention-item button { margin-left: auto; flex-shrink: 0; }
   .all-caught-up { text-align: center; padding: 18px 10px; color: var(--text-secondary); font-size: 13.5px; }
 
@@ -349,6 +369,21 @@
      specificity than the generic .stat-grid rule below, so this wins without
      touching any other grid (netWorthGrid, statGrid, businessStatGrid, …). */
   .stat-grid.monthly-summary-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  /* Dec 2026 modernization round: 3 equal columns at phone width leaves each
+     tile only ~100px wide — the base .stat-tile sizing (22px bold values,
+     12px labels) overflows/wraps badly there (seen in a screenshot check).
+     Matches the Bold design concept's own compact tile spec for this exact
+     3-tile row (13px/10px padding, 16px values, 10.5px uppercase labels),
+     plus a nowrap/ellipsis safety net so a long formatted amount never
+     visually breaks the tile even if the number is bigger than expected. */
+  .monthly-summary-grid .stat-tile { padding: 13px 10px; }
+  .monthly-summary-grid .stat-tile .label {
+    font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .monthly-summary-grid .stat-tile .value {
+    font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .month-delta { font-size: 11px; margin-top: 4px; }
   .month-delta.up { color: var(--good); }
   .month-delta.down { color: var(--status-critical); }
@@ -360,7 +395,13 @@
 
   .recent-tx-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--grid); font-size: 13px; }
   .recent-tx-row:last-child { border-bottom: none; }
-  .recent-tx-row .tx-ic { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; flex-shrink: 0; background: var(--grid); }
+  /* Dec 2026 modernization round: bigger, rounded-square, colored icon tile —
+     matching the Bold design concept's recent-transactions avatars. Color is
+     set inline per row by renderRecentTransactions() (income = good-green,
+     expense = the transaction's own jar color when it has one, falling back
+     to a neutral tile otherwise) — same emoji as before, just a colored
+     container instead of a flat grey circle. */
+  .recent-tx-row .tx-ic { width: 34px; height: 34px; border-radius: var(--radius-avatar, 12px); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; background: var(--grid); }
   .recent-tx-row .tx-main { flex: 1; min-width: 0; }
   .recent-tx-row .tx-desc { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .recent-tx-row .tx-meta { font-size: 11px; color: var(--text-muted); }
@@ -398,22 +439,35 @@
     .referral-welcome-highlight { animation: none; }
   }
 
+  /* Dec 2026 modernization round: rounder radius (--radius-control, distinct
+     from cards/tiles), a touch more padding for comfortable tap targets, and
+     a visible focus ring instead of relying on the browser default outline —
+     purely a shape/shadow/weight upgrade, colors unchanged everywhere below
+     (button.primary still uses --series-1, the same Necessities data color
+     it always has — see the Nov 2026 bold-redesign round's notes on why that
+     stays untouched). */
   select, input[type="number"], input[type="text"], input[type="date"], input[type="password"], input[type="email"] {
-    font: inherit; padding: 7px 10px; border-radius: 8px;
+    font: inherit; padding: 9px 12px; border-radius: var(--radius-control, 10px);
     border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+    transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  select:focus, input[type="number"]:focus, input[type="text"]:focus, input[type="date"]:focus, input[type="password"]:focus, input[type="email"]:focus {
+    outline: none; border-color: var(--series-1); box-shadow: 0 0 0 3px var(--series-1-tint);
   }
   button {
-    font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--surface-2); color: var(--text-primary); cursor: pointer;
+    font: inherit; font-weight: 600; padding: 9px 16px; border-radius: var(--radius-control, 10px); border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text-primary); cursor: pointer; box-shadow: var(--shadow-sm);
+    transition: filter .12s ease, box-shadow .12s ease, transform .06s ease;
   }
-  button.primary { background: var(--series-1); color: #fff; border-color: var(--series-1); }
+  button.primary { background: var(--series-1); color: #fff; border-color: var(--series-1); box-shadow: var(--shadow-md); }
   button.primary:hover { filter: brightness(1.08); }
-  button.ghost { background: transparent; }
-  button.small { padding: 4px 9px; font-size: 12px; }
+  button.ghost { background: transparent; box-shadow: none; }
+  button.small { padding: 5px 11px; font-size: 12px; }
   button.danger { color: var(--status-critical); }
-  button.dangerFilled { background: var(--status-critical); color: #fff; border-color: var(--status-critical); }
+  button.dangerFilled { background: var(--status-critical); color: #fff; border-color: var(--status-critical); box-shadow: var(--shadow-md); }
   button.dangerFilled:hover { filter: brightness(1.08); }
   button:hover { filter: brightness(0.97); }
+  button:active:not(:disabled) { transform: scale(0.98); }
   button:disabled { opacity: 0.5; cursor: not-allowed; }
 
   /* ================= Group nav (Home / Transactions / Plan / Wealth / Reports / More) =================
@@ -1334,10 +1388,11 @@
   <nav class="group-nav" id="groupNav">
     <div class="sidebar-brand" aria-hidden="true"><span class="sidebar-brand-ic">💠</span>Finora</div>
     <button data-group="home" class="active"><span class="group-ic">🏠</span> Home</button>
-    <button data-group="transactions"><span class="group-ic">💳</span> Transactions</button>
-    <button data-group="plan"><span class="group-ic">🏺</span> Jars</button>
-    <button data-group="wealth"><span class="group-ic">🏦</span> Accounts</button>
-    <button data-group="more"><span class="group-ic">•••</span> More</button>
+    <button data-group="transactions"><span class="group-ic">💳</span> Money</button>
+    <button data-group="plan"><span class="group-ic">🗓️</span> Plan</button>
+    <button data-group="wealth"><span class="group-ic">🏦</span> Wealth</button>
+    <button data-group="reports"><span class="group-ic">📊</span> Insights</button>
+    <button data-group="more"><span class="group-ic">⚙️</span> More</button>
   </nav>
 
   <!-- Mobile-only handle that collapses the fixed bottom tab bar down to just
@@ -3395,23 +3450,21 @@
   // `key` stays the original internal identifier ("transactions" / "reports")
   // since it's used as the data-group value and in tabGroupFor() lookups
   // throughout the app; renaming only the label is a zero-risk, display-only change.
-  // Dec 2026 full-page-redesign round: trimmed from 6 groups down to the 5
-  // the Bold design concept's bottom nav shows (Home / Transactions / Jars /
-  // Accounts / More). Keys stay the original internal identifiers (per the
-  // note above — only labels/icon/tabs membership change, so tabGroupFor()
-  // and every data-group="…" lookup below still resolves exactly the same
-  // way). "Jars" (was "plan") now holds only the jars tab, matching the
-  // design's standalone Jars page; calendar/shopping/events/planner move
-  // into "More" alongside reports/settings — the "reports" group is gone,
-  // not deleted: its one tab just lives under "more" now. Every one of the
-  // 15 real tabs/panels still exists and is still reachable — nothing was
-  // removed, only regrouped. See setupGroupNav() for how "More" is reached.
+  // Dec 2026 round: tried trimming this to 5 groups to match the Bold design
+  // concept's bottom nav (Home/Transactions/Jars/Accounts/More), but the user
+  // asked to keep the original 6-group nav after seeing it live — reverted
+  // back to the original grouping below. Labels here are the goal-oriented
+  // names (Money / Insights) shown in the UI — `key` stays the original
+  // internal identifier ("transactions" / "reports") since it's used as the
+  // data-group value and in tabGroupFor() lookups throughout the app;
+  // renaming only the label is a zero-risk, display-only change.
   var TAB_GROUPS = [
     { key: "home", label: "Home", icon: "🏠", tabs: ["dashboard"] },
-    { key: "transactions", label: "Transactions", icon: "💳", tabs: ["add", "transactions", "transfers"] },
-    { key: "plan", label: "Jars", icon: "🏺", tabs: ["jars"] },
-    { key: "wealth", label: "Accounts", icon: "🏦", tabs: ["accounts", "assets", "liabilities", "lending"] },
-    { key: "more", label: "More", icon: "•••", tabs: ["calendar", "shopping", "events", "planner", "reports", "settings"] }
+    { key: "transactions", label: "Money", icon: "💳", tabs: ["add", "transactions", "transfers"] },
+    { key: "plan", label: "Plan", icon: "🗓️", tabs: ["jars", "calendar", "planner", "events", "shopping"] },
+    { key: "wealth", label: "Wealth", icon: "🏦", tabs: ["accounts", "assets", "liabilities", "lending"] },
+    { key: "reports", label: "Insights", icon: "📊", tabs: ["reports"] },
+    { key: "more", label: "More", icon: "⚙️", tabs: ["settings"] }
   ];
   function tabGroupFor(tab) {
     for (var i = 0; i < TAB_GROUPS.length; i++) { if (TAB_GROUPS[i].tabs.indexOf(tab) !== -1) return TAB_GROUPS[i]; }
@@ -5923,10 +5976,26 @@
     // balance — Play being the one jar Finora describes as "guilt-free fun —
     // spent every month, on you" (see JARS above).
     var playBalance = computeJarBalances().PLAY || 0;
+    // Dec 2026 modernization round: at 3-equal-columns phone width, the
+    // currency symbol (plus up to 2 decimals) from fmtMoney() was overflowing/
+    // ellipsis-truncating these specific tiles (seen in a screenshot check) —
+    // matching the Bold design concept's own compact style for this exact
+    // row, which drops the currency symbol here (the hero card right above
+    // already establishes it) and shows whole rupees. fmtMoneyCompact() reuses
+    // fmtMoney()'s own formatting and just strips the leading symbol/decimals
+    // — no new rounding or math, purely a display trim for this one row.
+    function fmtMoneyCompact(n) {
+      var str = fmtMoney(n);
+      var sign = str.charAt(0) === "-" ? "-" : "";
+      var rest = sign ? str.slice(1) : str;
+      rest = rest.replace(/^[^\d]+/, ""); // strip the currency symbol, stop at the first digit
+      rest = rest.replace(/\.\d+$/, ""); // drop decimals — whole units only, like the design
+      return sign + rest;
+    }
     var primaryTiles = [
-      { label: "Income", value: fmtMoney(s.income), cls: "good", delta: deltaHtml(s.incomeChange, true), breakdown: "monthIncome" },
-      { label: "Expenses", value: fmtMoney(s.expense), cls: "bad", delta: deltaHtml(s.expenseChange, false), breakdown: "monthExpense" },
-      { label: "Safe to Spend", value: fmtMoney(playBalance), cls: playBalance >= 0 ? "good" : "bad", delta: "", breakdown: "jar:PLAY" }
+      { label: "Income", value: "+" + fmtMoneyCompact(s.income), cls: "good", delta: deltaHtml(s.incomeChange, true), breakdown: "monthIncome" },
+      { label: "Expenses", value: (s.expense > 0 ? "−" : "") + fmtMoneyCompact(s.expense), cls: "bad", delta: deltaHtml(s.expenseChange, false), breakdown: "monthExpense" },
+      { label: "Safe to Spend", value: fmtMoneyCompact(playBalance), cls: playBalance >= 0 ? "good" : "bad", delta: "", breakdown: "jar:PLAY" }
     ];
     var secondaryTiles = [
       { label: "Net", value: fmtMoney(s.net), cls: s.net >= 0 ? "good" : "bad", delta: "", breakdown: "monthNet" },
@@ -6216,7 +6285,14 @@
       var meta = fmtDate(t.date) + (acc ? " · " + escapeHtml(acc.name) : "");
       var icon = t.type === "income" ? incomeSourceIcon(t.source) : expenseCategoryIcon(t.category);
       var amt = (t.type === "income" ? "+" : "-") + fmtMoney(txAmountInHome(t));
-      return '<div class="recent-tx-row"><div class="tx-ic">' + icon + '</div>' +
+      // Dec 2026 modernization round: colored icon tile — income always the
+      // same "good" green (there's no single jar to tie it to, income splits
+      // across all 6), an expense uses its own jar's color when tagged with
+      // one (jarColor(), the same lookup Jars/charts already use), otherwise
+      // a neutral tile. No new color logic — reusing colors already assigned
+      // elsewhere to this same data.
+      var icBg = t.type === "income" ? "var(--status-good)" : (t.jar && jarByKey(t.jar) ? jarColor(t.jar) : "var(--text-muted)");
+      return '<div class="recent-tx-row"><div class="tx-ic" style="background:' + icBg + ';">' + icon + '</div>' +
         '<div class="tx-main"><div class="tx-desc">' + escapeHtml(desc) + (t.note ? " — " + escapeHtml(t.note) : "") + '</div><div class="tx-meta">' + meta + '</div></div>' +
         '<div class="tx-amt ' + (t.type === "income" ? "income" : "") + '">' + amt + '</div></div>';
     }).join("");
@@ -9642,19 +9718,6 @@
     document.querySelectorAll(".group-nav button[data-group]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var group = TAB_GROUPS.filter(function (g) { return g.key === btn.getAttribute("data-group"); })[0];
-        // Dec 2026 full-page-redesign round: "More" now bundles 6 unrelated
-        // tabs (calendar/shopping/events/planner/reports/settings), so there's
-        // no single sensible tab to jump straight into. Reuse the existing
-        // side drawer (renderSideDrawerNav() already lists every tab grouped
-        // exactly like this nav, section-by-section) as the "More" menu
-        // instead — it's already built, already tested, and already the same
-        // categorized list the design's More screen shows. Falls back to the
-        // old jump-to-first-tab behavior only if the drawer's toggle isn't on
-        // screen for some reason (e.g. a future layout where it's hidden).
-        if (group.key === "more" && $("sideDrawerToggleBtn") && $("sideDrawerToggleBtn").offsetParent !== null) {
-          openSideDrawer();
-          return;
-        }
         activateTab(group.tabs[0]);
       });
     });
