@@ -977,6 +977,7 @@
   .rec-type-toggle button { flex: 1; padding: 7px; }
   .rec-type-toggle button.active[data-rec-type="income"] { background: var(--series-1); color: #fff; border-color: var(--series-1); }
   .rec-type-toggle button.active[data-rec-type="expense"] { background: var(--series-8); color: #fff; border-color: var(--series-8); }
+  .rec-type-toggle button.active[data-rec-type="investment"] { background: var(--series-4); color: #fff; border-color: var(--series-4); }
 
   .split-preview { font-size: 11px; color: var(--text-muted); margin-top: 10px; line-height: 1.6; }
   .split-preview .row { display: flex; justify-content: space-between; }
@@ -2014,16 +2015,19 @@
           <div class="rec-type-toggle" id="recTypeToggle">
             <button type="button" data-rec-type="income" class="active">Income</button>
             <button type="button" data-rec-type="expense">Expense</button>
+            <button type="button" data-rec-type="investment">Invest</button>
           </div>
         </div>
         <div class="field"><label>Amount</label><div style="display:flex;gap:6px;"><input type="text" inputmode="decimal" id="recAmount" placeholder="0.00" style="flex:1;min-width:0;"><button type="button" class="ghost" data-keypad-for="recAmount" title="Open number pad" aria-label="Open number pad">🔢</button></div></div>
-        <div class="field"><label>Account</label><select id="recAccount"></select></div>
+        <div class="field"><label id="recAccountLabel">Account</label><select id="recAccount"></select></div>
         <div class="field" id="recSourceWrap"><label>Income Source</label><select id="recSource"></select></div>
         <div class="field" id="recJarWrap" style="display:none;"><label>Jar</label><select id="recJar"></select></div>
         <div class="field" id="recCategoryWrap" style="display:none;"><label>Category</label><select id="recCategory"></select></div>
+        <div class="field" id="recAssetWrap" style="display:none;"><label>Investment (Asset)</label><select id="recAsset"></select></div>
         <div class="field"><label>Frequency</label>
           <select id="recFrequency">
             <option value="monthly">Monthly</option>
+            <option value="daily">Daily</option>
             <option value="weekly">Weekly</option>
             <option value="yearly">Yearly</option>
           </select>
@@ -4751,6 +4755,11 @@
   function computeNextOccurrence(fromDateStr, frequency, dayOfMonth, month, weekday) {
     var pad = function (n) { return (n < 10 ? "0" : "") + n; };
     var from = new Date(fromDateStr + "T00:00:00");
+    if (frequency === "daily") {
+      var dNext = new Date(from);
+      dNext.setDate(dNext.getDate() + 1);
+      return dNext.getFullYear() + "-" + pad(dNext.getMonth() + 1) + "-" + pad(dNext.getDate());
+    }
     if (frequency === "weekly") {
       var d = new Date(from);
       do { d.setDate(d.getDate() + 1); } while (d.getDay() !== weekday);
@@ -4790,14 +4799,29 @@
     state.recurringTemplates.forEach(function (tpl) {
       if (!tpl.active) return;
       if (!tpl.accountId || !accountById(tpl.accountId)) return; // its account was deleted since — skip safely rather than crash
+      if (tpl.type === "investment" && (!tpl.assetId || !otherAssetById(tpl.assetId))) return; // its target asset was deleted since — skip safely
       var count = 0, guard = 0;
-      // Capped at 36 catch-up occurrences (3 years of monthly misses) as a backstop —
-      // a template left untouched for a decade shouldn't spawn hundreds of transactions.
+      // Capped at 36 catch-up occurrences (3 years of monthly misses, or just over a
+      // month of daily misses) as a backstop — a template left untouched for a long
+      // time shouldn't spawn hundreds of entries in one go; it just catches up more
+      // of them the next time the app is opened instead.
       while (tpl.nextDueDate && tpl.nextDueDate <= todayStr && guard < 36) {
-        var tx = { id: uid(), type: tpl.type, amount: tpl.amount, date: tpl.nextDueDate, accountId: tpl.accountId, note: tpl.note || "", recurringTemplateId: tpl.id };
-        if (tpl.type === "income") tx.source = tpl.source || "Other";
-        else { tx.jar = tpl.jar; tx.category = tpl.category || ""; }
-        state.transactions.push(tx);
+        if (tpl.type === "investment") {
+          // Investment contributions aren't logged as Income/Expense transactions —
+          // they grow the target asset's value (with a history entry) and, same as
+          // the manual "Add Contribution" action, optionally move the money out of
+          // the source account via a non-Jar "adjustment" entry.
+          var contribAsset = otherAssetById(tpl.assetId);
+          contribAsset.contributions = contribAsset.contributions || [];
+          contribAsset.contributions.push({ id: uid(), amount: tpl.amount, date: tpl.nextDueDate, note: tpl.note || "", accountId: tpl.accountId, recurringTemplateId: tpl.id });
+          contribAsset.value = Math.round(((contribAsset.value || 0) + tpl.amount) * 100) / 100;
+          state.transactions.push({ id: uid(), type: "adjustment", accountId: tpl.accountId, delta: -tpl.amount, date: tpl.nextDueDate, note: "Invested in " + contribAsset.name + (tpl.note ? " — " + tpl.note : ""), recurringTemplateId: tpl.id });
+        } else {
+          var tx = { id: uid(), type: tpl.type, amount: tpl.amount, date: tpl.nextDueDate, accountId: tpl.accountId, note: tpl.note || "", recurringTemplateId: tpl.id };
+          if (tpl.type === "income") tx.source = tpl.source || "Other";
+          else { tx.jar = tpl.jar; tx.category = tpl.category || ""; }
+          state.transactions.push(tx);
+        }
         count++; anyCreated = true;
         tpl.nextDueDate = computeNextOccurrence(tpl.nextDueDate, tpl.frequency, tpl.dayOfMonth, tpl.month, tpl.weekday);
         guard++;
@@ -4808,6 +4832,7 @@
   }
 
   function recurringScheduleLabel(tpl) {
+    if (tpl.frequency === "daily") return "Daily";
     if (tpl.frequency === "weekly") {
       var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
       return "Weekly on " + days[tpl.weekday];
@@ -4830,14 +4855,18 @@
     $("recurringEmptyState").style.display = "none";
     $("recurringList").innerHTML = templates.slice().sort(function (a, b) { return (a.nextDueDate || "").localeCompare(b.nextDueDate || ""); }).map(function (tpl) {
       var acc = accountById(tpl.accountId);
-      var detail = tpl.type === "income" ? escapeHtml(tpl.source || "") : escapeHtml(tpl.category || "");
+      var detail = tpl.type === "income" ? escapeHtml(tpl.source || "") :
+        tpl.type === "investment" ? (otherAssetById(tpl.assetId) ? escapeHtml(otherAssetById(tpl.assetId).name) : "—") : escapeHtml(tpl.category || "");
+      var amtHtml = tpl.type === "income" ? '<span class="amt-income">+' + fmtMoney(tpl.amount) + '</span>' :
+        tpl.type === "investment" ? '<span style="color:var(--series-4);">📈 ' + fmtMoney(tpl.amount) + '</span>' :
+        '<span class="amt-expense">-' + fmtMoney(tpl.amount) + '</span>';
       return '<div class="goal-card"><div class="goal-head"><strong>' + escapeHtml(tpl.name) + '</strong>' +
         '<div class="goal-actions">' +
         '<button class="ghost small" data-rec-toggle="' + tpl.id + '">' + (tpl.active ? "Pause" : "Resume") + '</button>' +
         '<button class="ghost small" data-rec-del="' + tpl.id + '">Delete</button>' +
         '</div></div>' +
         '<div style="font-size:12px;color:var(--text-secondary);">' +
-        (tpl.type === "income" ? '<span class="amt-income">+' + fmtMoney(tpl.amount) + '</span>' : '<span class="amt-expense">-' + fmtMoney(tpl.amount) + '</span>') +
+        amtHtml +
         ' · ' + detail + ' · ' + (acc ? escapeHtml(acc.name) : "—") + ' · ' + recurringScheduleLabel(tpl) +
         (tpl.active ? ' · next: ' + fmtDate(tpl.nextDueDate) : ' · paused') + '</div></div>';
     }).join("");
@@ -4845,11 +4874,15 @@
 
   function updateRecurringFieldVisibility() {
     var isIncome = currentRecType === "income";
+    var isExpense = currentRecType === "expense";
+    var isInvestment = currentRecType === "investment";
     $("recSourceWrap").style.display = isIncome ? "flex" : "none";
-    $("recJarWrap").style.display = isIncome ? "none" : "flex";
-    $("recCategoryWrap").style.display = isIncome ? "none" : "flex";
+    $("recJarWrap").style.display = isExpense ? "flex" : "none";
+    $("recCategoryWrap").style.display = isExpense ? "flex" : "none";
+    $("recAssetWrap").style.display = isInvestment ? "flex" : "none";
+    $("recAccountLabel").textContent = isInvestment ? "From account (money leaves here)" : "Account";
     var freq = $("recFrequency").value;
-    $("recDayWrap").style.display = freq === "weekly" ? "none" : "flex";
+    $("recDayWrap").style.display = (freq === "weekly" || freq === "daily") ? "none" : "flex";
     $("recMonthWrap").style.display = freq === "yearly" ? "flex" : "none";
     $("recWeekdayWrap").style.display = freq === "weekly" ? "flex" : "none";
   }
@@ -4873,6 +4906,7 @@
       var amount = evalAmount($("recAmount").value);
       if (!amount || isNaN(amount) || amount <= 0) { toast("Please enter an amount greater than 0.", "error"); $("recAmount").focus(); return; }
       if (!$("recAccount").value) { toast("Add an account first.", "error"); return; }
+      if (currentRecType === "investment" && !$("recAsset").value) { toast("Add an Investment asset first (Wealth → Assets), then come back here.", "error"); return; }
       var frequency = $("recFrequency").value;
       var dayOfMonth = parseInt($("recDayOfMonth").value, 10) || 1;
       var month = parseInt($("recMonth").value, 10) || 1;
@@ -4886,6 +4920,7 @@
         note: $("recNote").value.trim(), active: true, createdDate: todayStr
       };
       if (currentRecType === "income") tpl.source = $("recSource").value;
+      else if (currentRecType === "investment") tpl.assetId = $("recAsset").value;
       else { tpl.jar = $("recJar").value; tpl.category = $("recCategory").value; }
       // First occurrence is always strictly in the future — saving a template never
       // instantly creates today's transaction as a side effect.
@@ -7845,16 +7880,25 @@
   // as Liabilities) — a manually-tracked value with no transaction ledger
   // behind it, so "Edit" (to revalue it) and "Delete" are the only actions;
   // there's no Record Payment/Interest equivalent since nothing accrues.
+  function otherAssetContributionsTotal(a) {
+    return (a.contributions || []).reduce(function (s, c) { return s + (c.amount || 0); }, 0);
+  }
+
   function otherAssetCardHtml(a) {
     var meta = otherAssetTypeMeta(a.type);
     var metaBits = [];
     if (a.valueDate) metaBits.push("Valued as of " + fmtDate(a.valueDate));
     if (a.note) metaBits.push(escapeHtml(a.note));
+    var contribCount = (a.contributions || []).length;
+    if (contribCount) metaBits.push(fmtMoney(otherAssetContributionsTotal(a)) + " added via " + contribCount + " contribution" + (contribCount > 1 ? "s" : "") + " since tracking started");
+    var contributeBtn = a.type === "investment" ?
+      '<button type="button" class="ghost small" data-add-contribution="' + a.id + '">💰 Add Contribution</button>' : "";
     return '<div class="liability-card-v2"><div class="l2-head"><div class="l2-icon">' + meta.icon + '</div>' +
       '<div><div class="l2-name">' + escapeHtml(a.name) + '</div><div class="l-type">' + meta.label + '</div></div></div>' +
       '<div class="l-balance" style="color:var(--status-good);">' + fmtMoney(a.value || 0) + '</div>' +
       (metaBits.length ? '<div class="l-meta">' + metaBits.join(" &middot; ") + '</div>' : "") +
       '<div class="card-actions">' +
+      contributeBtn +
       '<button type="button" class="ghost small" data-edit-other-asset="' + a.id + '">Edit' + (state.isPro ? "" : " 🔒") + '</button>' +
       '<button type="button" class="ghost small danger" data-delete-other-asset="' + a.id + '">Delete</button>' +
       '</div></div>';
@@ -7893,6 +7937,11 @@
     attachCalculator("oaValue", null);
 
     document.addEventListener("click", function (evt) {
+      var addContribOa = evt.target.getAttribute && evt.target.getAttribute("data-add-contribution");
+      if (addContribOa) {
+        openActionModal("addAssetContribution", addContribOa);
+        return;
+      }
       var editOa = evt.target.getAttribute && evt.target.getAttribute("data-edit-other-asset");
       if (editOa) {
         if (!state.isPro) {
@@ -8695,11 +8744,18 @@
     refreshCategoryPickerTrigger("txSource");
 
     if ($("recAccount")) {
-      $("recAccount").innerHTML = currentRecType === "income" ? incomeAccOpts : accOpts;
+      // Investing needs a real account the money actually leaves, same as Income —
+      // a credit card isn't a source you invest out of in this app's model.
+      $("recAccount").innerHTML = currentRecType === "expense" ? accOpts : incomeAccOpts;
       var sourceOpts = state.incomeSources.map(function (s) { return '<option value="' + escapeHtml(s) + '">' + incomeSourceIcon(s) + ' ' + escapeHtml(s) + '</option>'; }).join("");
       $("recSource").innerHTML = sourceOpts;
       $("recJar").innerHTML = jarOpts;
       $("recCategory").innerHTML = categoryOpts;
+      var prevAsset = $("recAsset").value;
+      var investmentAssets = (state.otherAssets || []).filter(function (a) { return a.type === "investment"; });
+      $("recAsset").innerHTML = investmentAssets.length ? investmentAssets.map(function (a) { return '<option value="' + a.id + '">📈 ' + escapeHtml(a.name) + '</option>'; }).join("") :
+        '<option value="">— Add an Investment asset first (Wealth → Assets) —</option>';
+      if (investmentAssets.some(function (a) { return a.id === prevAsset; })) $("recAsset").value = prevAsset;
     }
 
     $("accType").innerHTML = ACCOUNT_TYPES.map(function (t) { return '<option value="' + t.key + '">' + t.icon + ' ' + t.label + '</option>'; }).join("");
@@ -9579,6 +9635,24 @@
         '<div class="field"><label>Valued as of (optional)</label><input type="date" id="m_valueDate" value="' + (oa1.valueDate || "") + '"></div>' +
         '<div class="field wide"><label>Note (optional)</label><input type="text" id="m_note" value="' + escapeHtml(oa1.note || "") + '"></div>' +
         '</div>';
+    } else if (mode === "addAssetContribution") {
+      var oaC = otherAssetById(contextId);
+      title = "Add Contribution — " + escapeHtml(oaC.name);
+      var contribAccOpts = '<option value="">— Just update the value (no account) —</option>' +
+        state.accounts.filter(function (a) { return a.type !== "creditcard"; })
+          .map(function (a) { return '<option value="' + a.id + '">' + accountTypeMeta(a.type).icon + ' ' + escapeHtml(a.name) + '</option>'; }).join("");
+      var pastContribs = (oaC.contributions || []).slice().sort(function (x, y) { return (y.date || "").localeCompare(x.date || ""); });
+      var historyHtml = pastContribs.length ?
+        '<div class="l-meta" style="margin-bottom:10px;">Past contributions: ' +
+        pastContribs.slice(0, 5).map(function (c) { return fmtDate(c.date) + " " + fmtMoney(c.amount); }).join(" &middot; ") +
+        (pastContribs.length > 5 ? " &middot; +" + (pastContribs.length - 5) + " more" : "") + '</div>' : "";
+      body = historyHtml + '<p class="hint">Current value: <strong>' + fmtMoney(oaC.value || 0) + '</strong>. Adding a contribution increases this asset\'s current value and, if you pick a source account, deducts the same amount from that account\'s balance — without counting as an Expense or affecting your 6 Jars.</p>' +
+        '<div class="form-grid">' +
+        '<div class="field"><label>Amount contributed</label><div style="display:flex;gap:6px;"><input type="text" inputmode="decimal" id="m_amount" placeholder="0.00" required style="flex:1;min-width:0;"><button type="button" class="ghost" data-keypad-for="m_amount" title="Open number pad" aria-label="Open number pad">🔢</button></div></div>' +
+        '<div class="field"><label>From account (optional)</label><select id="m_account">' + contribAccOpts + '</select></div>' +
+        '<div class="field"><label>Date</label><input type="date" id="m_date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+        '<div class="field wide"><label>Note (optional)</label><input type="text" id="m_note" placeholder="e.g. Monthly top-up"></div>' +
+        '</div>';
     } else if (mode === "editLending") {
       var l4 = lendingById(contextId);
       title = "Edit Lending — Pro ✨";
@@ -9801,6 +9875,22 @@
         oaEdit.valueDate = $("m_valueDate") ? ($("m_valueDate").value || null) : oaEdit.valueDate;
         if ($("m_note")) oaEdit.note = $("m_note").value.trim();
         toast("Asset updated.", "good");
+      } else if (mode === "addAssetContribution") {
+        var contribAmt = evalAmount($("m_amount").value);
+        if (!contribAmt || isNaN(contribAmt) || contribAmt <= 0) { toast("Please enter an amount greater than 0.", "error"); return; }
+        contribAmt = Math.round(contribAmt * 100) / 100;
+        var contribAsset = otherAssetById(id);
+        if (!contribAsset) return;
+        var contribAccId = $("m_account").value || null;
+        var contribDate = $("m_date").value || new Date().toISOString().slice(0, 10);
+        var contribNote = $("m_note").value.trim();
+        contribAsset.contributions = contribAsset.contributions || [];
+        contribAsset.contributions.push({ id: uid(), amount: contribAmt, date: contribDate, note: contribNote, accountId: contribAccId });
+        contribAsset.value = Math.round(((contribAsset.value || 0) + contribAmt) * 100) / 100;
+        if (contribAccId && accountById(contribAccId)) {
+          state.transactions.push({ id: uid(), type: "adjustment", accountId: contribAccId, delta: -contribAmt, date: contribDate, note: "Invested in " + contribAsset.name + (contribNote ? " — " + contribNote : "") });
+        }
+        toast("Added " + fmtMoney(contribAmt) + " to " + contribAsset.name + ".", "good");
       } else if (mode === "editLending") {
         if (!state.isPro) { toast("Editing lending records requires Pro.", "error"); return; }
         var lendNameVal = $("m_name").value.trim();
