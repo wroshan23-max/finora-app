@@ -7884,6 +7884,10 @@
     return (a.contributions || []).reduce(function (s, c) { return s + (c.amount || 0); }, 0);
   }
 
+  function otherAssetSalesTotal(a) {
+    return (a.sales || []).reduce(function (s, c) { return s + (c.amount || 0); }, 0);
+  }
+
   function otherAssetCardHtml(a) {
     var meta = otherAssetTypeMeta(a.type);
     var metaBits = [];
@@ -7891,14 +7895,16 @@
     if (a.note) metaBits.push(escapeHtml(a.note));
     var contribCount = (a.contributions || []).length;
     if (contribCount) metaBits.push(fmtMoney(otherAssetContributionsTotal(a)) + " added via " + contribCount + " contribution" + (contribCount > 1 ? "s" : "") + " since tracking started");
-    var contributeBtn = a.type === "investment" ?
-      '<button type="button" class="ghost small" data-add-contribution="' + a.id + '">💰 Add Contribution</button>' : "";
+    var saleCount = (a.sales || []).length;
+    if (saleCount) metaBits.push(fmtMoney(otherAssetSalesTotal(a)) + " sold off via " + saleCount + " sale" + (saleCount > 1 ? "s" : ""));
+    var contributeBtn = '<button type="button" class="ghost small" data-add-contribution="' + a.id + '">➕ Add Value</button>';
+    var sellBtn = '<button type="button" class="ghost small" data-sell-other-asset="' + a.id + '">📉 Record Sale</button>';
     return '<div class="liability-card-v2"><div class="l2-head"><div class="l2-icon">' + meta.icon + '</div>' +
       '<div><div class="l2-name">' + escapeHtml(a.name) + '</div><div class="l-type">' + meta.label + '</div></div></div>' +
       '<div class="l-balance" style="color:var(--status-good);">' + fmtMoney(a.value || 0) + '</div>' +
       (metaBits.length ? '<div class="l-meta">' + metaBits.join(" &middot; ") + '</div>' : "") +
       '<div class="card-actions">' +
-      contributeBtn +
+      contributeBtn + sellBtn +
       '<button type="button" class="ghost small" data-edit-other-asset="' + a.id + '">Edit' + (state.isPro ? "" : " 🔒") + '</button>' +
       '<button type="button" class="ghost small danger" data-delete-other-asset="' + a.id + '">Delete</button>' +
       '</div></div>';
@@ -7940,6 +7946,11 @@
       var addContribOa = evt.target.getAttribute && evt.target.getAttribute("data-add-contribution");
       if (addContribOa) {
         openActionModal("addAssetContribution", addContribOa);
+        return;
+      }
+      var sellOa = evt.target.getAttribute && evt.target.getAttribute("data-sell-other-asset");
+      if (sellOa) {
+        openActionModal("sellOtherAsset", sellOa);
         return;
       }
       var editOa = evt.target.getAttribute && evt.target.getAttribute("data-edit-other-asset");
@@ -9653,6 +9664,24 @@
         '<div class="field"><label>Date</label><input type="date" id="m_date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
         '<div class="field wide"><label>Note (optional)</label><input type="text" id="m_note" placeholder="e.g. Monthly top-up"></div>' +
         '</div>';
+    } else if (mode === "sellOtherAsset") {
+      var oaS = otherAssetById(contextId);
+      title = "Record Sale — " + escapeHtml(oaS.name);
+      var saleAccOpts = '<option value="">— Just reduce the value (no account) —</option>' +
+        state.accounts.filter(function (a) { return a.type !== "creditcard"; })
+          .map(function (a) { return '<option value="' + a.id + '">' + accountTypeMeta(a.type).icon + ' ' + escapeHtml(a.name) + '</option>'; }).join("");
+      var pastSales = (oaS.sales || []).slice().sort(function (x, y) { return (y.date || "").localeCompare(x.date || ""); });
+      var saleHistoryHtml = pastSales.length ?
+        '<div class="l-meta" style="margin-bottom:10px;">Past sales: ' +
+        pastSales.slice(0, 5).map(function (c) { return fmtDate(c.date) + " " + fmtMoney(c.amount); }).join(" &middot; ") +
+        (pastSales.length > 5 ? " &middot; +" + (pastSales.length - 5) + " more" : "") + '</div>' : "";
+      body = saleHistoryHtml + '<p class="hint">Current value: <strong>' + fmtMoney(oaS.value || 0) + '</strong>. Recording a sale reduces this asset\'s current value and, if you pick a destination account, adds the same amount to that account\'s balance — without counting as Income or affecting your 6 Jars. Use this for selling the whole thing or just part of it (e.g. some of the gold, or a partial withdrawal from an investment).</p>' +
+        '<div class="form-grid">' +
+        '<div class="field"><label>Amount sold (' + state.homeCurrency + ')</label><div style="display:flex;gap:6px;"><input type="text" inputmode="decimal" id="m_amount" placeholder="0.00" required style="flex:1;min-width:0;"><button type="button" class="ghost" data-keypad-for="m_amount" title="Open number pad" aria-label="Open number pad">🔢</button></div></div>' +
+        '<div class="field"><label>To account (optional)</label><select id="m_account">' + saleAccOpts + '</select></div>' +
+        '<div class="field"><label>Date</label><input type="date" id="m_date" value="' + new Date().toISOString().slice(0, 10) + '"></div>' +
+        '<div class="field wide"><label>Note (optional)</label><input type="text" id="m_note" placeholder="e.g. Sold half the gold chain"></div>' +
+        '</div>';
     } else if (mode === "editLending") {
       var l4 = lendingById(contextId);
       title = "Edit Lending — Pro ✨";
@@ -9888,9 +9917,26 @@
         contribAsset.contributions.push({ id: uid(), amount: contribAmt, date: contribDate, note: contribNote, accountId: contribAccId });
         contribAsset.value = Math.round(((contribAsset.value || 0) + contribAmt) * 100) / 100;
         if (contribAccId && accountById(contribAccId)) {
-          state.transactions.push({ id: uid(), type: "adjustment", accountId: contribAccId, delta: -contribAmt, date: contribDate, note: "Invested in " + contribAsset.name + (contribNote ? " — " + contribNote : "") });
+          state.transactions.push({ id: uid(), type: "adjustment", accountId: contribAccId, delta: -contribAmt, date: contribDate, note: "Added to " + contribAsset.name + (contribNote ? " — " + contribNote : "") });
         }
         toast("Added " + fmtMoney(contribAmt) + " to " + contribAsset.name + ".", "good");
+      } else if (mode === "sellOtherAsset") {
+        var saleAmt = evalAmount($("m_amount").value);
+        if (!saleAmt || isNaN(saleAmt) || saleAmt <= 0) { toast("Please enter an amount greater than 0.", "error"); return; }
+        saleAmt = Math.round(saleAmt * 100) / 100;
+        var saleAsset = otherAssetById(id);
+        if (!saleAsset) return;
+        if (saleAmt > (saleAsset.value || 0)) { toast("That's more than the asset's current value (" + fmtMoney(saleAsset.value || 0) + ").", "error"); return; }
+        var saleAccId = $("m_account").value || null;
+        var saleDate = $("m_date").value || new Date().toISOString().slice(0, 10);
+        var saleNote = $("m_note").value.trim();
+        saleAsset.sales = saleAsset.sales || [];
+        saleAsset.sales.push({ id: uid(), amount: saleAmt, date: saleDate, note: saleNote, accountId: saleAccId });
+        saleAsset.value = Math.round(((saleAsset.value || 0) - saleAmt) * 100) / 100;
+        if (saleAccId && accountById(saleAccId)) {
+          state.transactions.push({ id: uid(), type: "adjustment", accountId: saleAccId, delta: saleAmt, date: saleDate, note: "Sold " + saleAsset.name + (saleNote ? " — " + saleNote : "") });
+        }
+        toast("Recorded selling " + fmtMoney(saleAmt) + " of " + saleAsset.name + ".", "good");
       } else if (mode === "editLending") {
         if (!state.isPro) { toast("Editing lending records requires Pro.", "error"); return; }
         var lendNameVal = $("m_name").value.trim();
